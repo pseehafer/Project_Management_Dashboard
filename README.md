@@ -1,3 +1,5 @@
+# Initial Project Proposal
+
 Our project will be a digital project manager that aims to allow teams to share files, organize tasks, and plan work phases.  
 The UI will be built to resemble a ‘Kanban’ style project board.  The main ‘Home’ UI window will feature three vertical sub windows.  
 These windows will be labeled:  ‘To Do’, ‘In Progress’, and ‘Review’.  
