@@ -1,0 +1,13 @@
+{
+	"nodes":[
+		{"id":"f45378efbbdf90c4","x":-460,"y":-360,"width":240,"height":413,"type":"text","text":"# User\n--- \n-name : String\n-pfp : Avatar\n+username : String\n+bio : String\n+company : String\n+Produc.Act. : String\n\n---\n+changeUsername()\n+changePFP()\n+SearchCollab()"},
+		{"id":"5fbbbe9c413c72a5","x":9,"y":-360,"width":250,"height":300,"type":"text","text":"# Collaborator\n\n---\n+username : String\n+bio : String\n+company : String\n+Product.Act. : String\n\n\n"},
+		{"id":"c2844cabc8ec91d8","x":-220,"y":220,"width":250,"height":400,"type":"text","text":"# Project\n---\n+/-collaborators : String\n+/-name : String\n+/-progress: Float\n**+/-visibility: Boolean**\n+/-status: String\n-Owner : String\n\n---\ngetStatus()\ngetCollab()\n"},
+		{"id":"582615ce9ef97963","x":-710,"y":370,"width":250,"height":350,"type":"text","text":"# Status\n---\n-isReady()\n-isToDo()\n-isReview()\n-isDone()\n\n---\n+fetchStatus()"}
+	],
+	"edges":[
+		{"id":"2a768cd0c233b790","fromNode":"f45378efbbdf90c4","fromSide":"right","toNode":"5fbbbe9c413c72a5","toSide":"left"},
+		{"id":"a3423b5f3a14a636","fromNode":"582615ce9ef97963","fromSide":"right","toNode":"c2844cabc8ec91d8","toSide":"left"},
+		{"id":"fe13b3fd0289aa7c","fromNode":"c2844cabc8ec91d8","fromSide":"top","toNode":"5fbbbe9c413c72a5","toSide":"bottom"}
+	]
+}
