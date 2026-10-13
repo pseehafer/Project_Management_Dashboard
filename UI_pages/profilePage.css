@@ -1,0 +1,174 @@
+body{
+    font-family: 'Cascadia Code', monospace;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.Container{
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+.Header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #ccc;
+}
+
+.Header_Logo{
+    padding: 0 1rem;
+}
+
+.headerbtn{
+    display: inline-block;
+    padding: 0.6rem 1.2rem;
+    font-size: 1rem;
+    color: white;
+    text-decoration: none;
+    border-radius: 6px;
+    border: 1px solid grey;
+    transition: background-color 0.2s, transform 0.2s;
+
+}
+
+.headerbtn a{
+    text-decoration: none;
+    color: black;
+    font-family: 'Cascadia Code', monospace;
+    font-weight: 400;
+    font-style: normal;
+}
+
+
+.headerbtn:active {
+    background-color: darkgrey;
+    transform: scale(0.95);
+}
+
+.headerbtn:hover {
+    background-color: grey;
+    transform: scale(1.05);
+}
+
+
+.HeaderNav{
+    display: flex;
+    gap: 1rem;
+    padding-right: 1rem;
+}
+
+.Footer{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-top: 1px solid #ccc;
+}
+
+
+.ProfileMain{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 2rem 3rem;
+}
+
+.profilebtn{
+    padding: 0.4rem 1rem;
+    font-size: 0.9rem;
+    font-family: 'Cascadia Code', monospace;
+    color: black;
+    border-radius: 6px;
+    border: 1px solid grey;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.profilebtn:hover {
+    background-color: grey;
+    transform: scale(1.05);
+}
+
+.profilebtn:active {
+    background-color: darkgrey;
+    transform: scale(0.95);
+}
+
+.Avatar{
+    position: relative;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    border: 1px solid grey;
+    background-color: #eee;
+    overflow: hidden;
+}
+
+.Avatar_Img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.Avatar_Edit{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.Avatar_Edit:hover {
+    transform: translate(-50%, -50%) scale(1.05);
+}
+
+.Avatar_Edit:active {
+    transform: translate(-50%, -50%) scale(0.95);
+}
+
+.UsernameRow{
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    margin-top: 1.25rem;
+}
+
+.Username{
+    margin: 0;
+    font-size: 1.25rem;
+    min-width: 300px;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid #ccc;
+}
+
+.ProfileInfo{
+    margin-top: 1.5rem;
+}
+
+.ProfileInfo p{
+    margin: 0.25rem 0;
+}
+
+.Activity{
+    align-self: stretch;
+    max-width: 900px;
+    margin-top: 2rem;
+}
+
+.Activity_Title{
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin: 0 0 0.75rem 1.5rem;
+}
+
+.ActivityBox{
+    min-height: 140px;
+    padding: 1rem 1.5rem;
+    border: 1px solid #ccc;
+    border-radius: 16px;
+}
+
+.Placeholder{
+    color: grey;
+}
