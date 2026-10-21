@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="pastel">
+    <head>
+        <title>Kanban Board</title>
+        <link rel="stylesheet" href="common.css">
+        <link rel="stylesheet" href="kanban.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Cascadia+Code&display=swap" rel="stylesheet">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body>
+        <div class="Container">
+            <div class="Header">
+                <div class="Header_Logo">
+                    <a href="projectPage.html"><img src="images/logo.png" alt="Logo"></a>
+                </div>
+                <div class="HeaderNav">
+                    <a href="projectPage.html" class="headerbtn active">Projects</a>
+                    <a href="collabPage.html" class="headerbtn">Collaborators</a>
+                    <a href="profilePage.html" class="headerbtn">Profile</a>
+                </div>
+            </div>
+
+            <div class="Board_Header">
+                <h1 class="Board_Title">Project Name</h1>
+                <button class="kanbanbtn">+ Add Task</button>
+            </div>
+
+            <div class="Board">
+                <div class="Column" data-status="todo">
+                    <div class="Column_Header">
+                        <h2 class="Column_Title">To Do</h2>
+                        <span class="Column_Count">2</span>
+                    </div>
+                    <div class="Column_Body">
+                        <div class="Card">
+                            <p class="Card_Title">Task title</p>
+                            <p class="Card_Desc">Short description of the task.</p>
+                        </div>
+                        <div class="Card">
+                            <p class="Card_Title">Task title</p>
+                            <p class="Card_Desc">Short description of the task.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="Column" data-status="inprogress">
+                    <div class="Column_Header">
+                        <h2 class="Column_Title">In Progress</h2>
+                        <span class="Column_Count">1</span>
+                    </div>
+                    <div class="Column_Body">
+                        <div class="Card">
+                            <p class="Card_Title">Task title</p>
+                            <p class="Card_Desc">Short description of the task.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="Column" data-status="done">
+                    <div class="Column_Header">
+                        <h2 class="Column_Title">Done</h2>
+                        <span class="Column_Count">0</span>
+                    </div>
+                    <div class="Column_Body">
+                        <p class="Placeholder">No tasks yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="Footer">
+                <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>
+            </div>
+        </div>
+    </body>
+</html>
