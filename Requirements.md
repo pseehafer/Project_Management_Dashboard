@@ -17,5 +17,6 @@ The Non-Functional Requirements for our project include:
 
 ## Domain Requirements
 The Domain Requirements for our project include:
-Software Engineering: The final product embodies a focus on SE, with specific functionalities unique to our line of work
-Project Management: Final product will streamline progress and collaboration between users and tasks.
+
+**Software Engineering**: The final product embodies a focus on SE, with specific functionalities unique to our line of work
+**Project Management**: Final product will streamline progress and collaboration between users and tasks.
