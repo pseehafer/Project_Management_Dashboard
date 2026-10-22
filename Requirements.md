@@ -6,6 +6,10 @@ The functional requirements for our project include:
 3. Collaborators should be able to make edits and add tasks based on permissions
 4. Users should be able to adjust visibility of projects
 5. Users will be able to import and export files from their projects
+6. User shall have the ability to log in and manage their account from within the software
+7. Users shall have the ability to edit and ajust kanban columns to fit project
+8. Users shall have the ability to organize a built in file system to fit the needs of the proejct
+9. Users shall have the ability to set a colored based priority to different 
 
 ## Non-Function Requirements
 The Non-Functional Requirements for our project include:
