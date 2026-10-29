@@ -60,3 +60,39 @@ CREATE TABLE `task` (
     ON DELETE CASCADE
     ON UPDATE CASCADE
 ) 
+
+-- --------------------------------------------------------------
+-- Table: comment
+-- --------------------------------------------------------------
+CREATE TABLE `comment` (
+  `id`         INT(11)       NOT NULL AUTO_INCREMENT,
+  `body`       VARCHAR(2000) NOT NULL,
+  `created_at` DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME      DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  `task_id`    INT(11)       NOT NULL,
+  `user_id`    INT(11)       DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_comment_task_created` (`task_id`, `created_at`),
+  KEY `idx_comment_user_id` (`user_id`),
+  CONSTRAINT `fk_comment_task` FOREIGN KEY (`task_id`) REFERENCES `task` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_comment_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+)
+
+
+-- -------------------------------------------------------------------
+-- Table: company
+-- -------------------------------------------------------------------
+CREATE TABLE `company` (
+  `id`          INT(11)      NOT NULL AUTO_INCREMENT,
+  `name`        VARCHAR(99)  NOT NULL,
+  `bus_address` VARCHAR(99)  NOT NULL,
+  `bus_email`   VARCHAR(100) NOT NULL,
+  `field`       VARCHAR(99)  NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_company_bus_email` (`bus_email`)
+)
+  
+  
+  
