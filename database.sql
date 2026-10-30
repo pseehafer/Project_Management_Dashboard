@@ -93,6 +93,9 @@ CREATE TABLE `company` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_company_bus_email` (`bus_email`)
 )
+
+
+
   
   
   
