@@ -24,9 +24,15 @@
             </div>
 
             <div class="ProfileMain">
-                <div class="Avatar">
-                    <img src="images/avatar.png" alt="Profile picture" class="Avatar_Img">
-                    <button class="profilebtn Avatar_Edit">Edit</button>
+                <div class="AvatarRow">
+                    <div class="Avatar">
+                        <!-- Generic profile icon, shown until the user uploads a picture -->
+                        <svg class="Avatar_Default" viewBox="0 0 160 160" role="img" aria-label="Profile picture">
+                            <circle cx="80" cy="62" r="30" fill="currentColor"/>
+                            <path d="M22 160c0-36 26-60 58-60s58 24 58 60z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <button class="profilebtn">Edit Picture</button>
                 </div>
 
                 <div class="UsernameRow">
@@ -35,8 +41,11 @@
                 </div>
 
                 <div class="ProfileInfo">
-                    <p>Bio: A short description about yourself goes here.</p>
-                    <p>Company: Company Name</p>
+                    <div class="ProfileInfo_Text">
+                        <p>Bio: A short description about yourself goes here.</p>
+                        <p>Company: Company Name</p>
+                    </div>
+                    <button class="profilebtn">Edit Bio</button>
                 </div>
 
                 <div class="Activity">
