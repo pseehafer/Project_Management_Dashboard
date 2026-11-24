@@ -21,15 +21,17 @@
     border: 1px solid var(--btnBorder);
     cursor: pointer;
     background-color: var(--btnText);
-    transition: background-color 0.2s, transform 0.2s;
+    transition: background-color 0.2s, color 0.2s, transform 0.2s;
 }
 
 .profilebtn:hover {
+    color: var(--btnText);
     background-color: var(--btnHover);
     transform: scale(1.05);
 }
 
 .profilebtn:active {
+    color: var(--btnText);
     background-color: var(--btnActive);
     transform: scale(0.95);
 }
