@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="pastel">
+    <head>
+        <title>Sign In</title>
+        <link rel="stylesheet" href="common.css">
+        <link rel="stylesheet" href="signIn.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Cascadia+Code&display=swap" rel="stylesheet">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <!-- Just the framework for the Sign In page.  Will add actual functionality later. This is just the front end for now.  -->
+    <body>
+        <div class="Container">
+            <div class="Header">
+                <div class="Header_Logo">
+                    <img src="images/logo.png" alt="Logo">
+                </div>
+            </div>
+
+            <div class="SignInMain">
+                <div class="AuthCard">
+                    <form class="AuthPanel" id="create">
+                        <h1 class="AuthTitle">Create Account</h1>
+                        <label class="AuthLabel">Name
+                            <input class="AuthInput" type="text" name="name" maxlength="99" autocomplete="name">
+                        </label>
+                        <label class="AuthLabel">Username
+                            <input class="AuthInput" type="text" name="username" maxlength="25" autocomplete="username">
+                        </label>
+                        <label class="AuthLabel">Email
+                            <input class="AuthInput" type="email" name="email" maxlength="100" autocomplete="email">
+                        </label>
+                        <label class="AuthLabel">Password
+                            <input class="AuthInput" type="password" name="password" autocomplete="new-password">
+                        </label>
+                        <label class="AuthLabel">Confirm Password
+                            <input class="AuthInput" type="password" name="confirm" autocomplete="new-password">
+                        </label>
+                        <button type="button" class="authbtn">Create Account</button>
+                        <p class="AuthSwitch">Already have an account? <a href="#signIn">Sign in</a></p>
+                    </form>
+
+                    <form class="AuthPanel" id="signIn">
+                        <h1 class="AuthTitle">Sign In</h1>
+                        <label class="AuthLabel">Email
+                            <input class="AuthInput" type="email" name="email" maxlength="100" autocomplete="email">
+                        </label>
+                        <label class="AuthLabel">Password
+                            <input class="AuthInput" type="password" name="password" autocomplete="current-password">
+                        </label>
+                        <button type="button" class="authbtn">Sign In</button>
+                        <p class="AuthSwitch">New here? <a href="#create">Create an account</a></p>
+                    </form>
+                </div>
+            </div>
+
+            <div class="Footer">
+                <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>
+            </div>
+        </div>
+    </body>
+</html>

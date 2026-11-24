@@ -1,0 +1,102 @@
+.Container{
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.SignInMain{
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem 1rem;
+}
+
+.AuthCard{
+    width: 100%;
+    max-width: 420px;
+    padding: 1.5rem 2rem;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background-color: var(--secondSurface);
+}
+
+/* Sign In shows by default; the "Create an account" link (#create) swaps the panels. */
+.AuthPanel{
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+#create{
+    display: none;
+}
+
+#create:target{
+    display: flex;
+}
+
+#create:target ~ #signIn{
+    display: none;
+}
+
+.AuthTitle{
+    margin: 0 0 0.25rem;
+    font-size: 1.5rem;
+    font-weight: 400;
+    text-align: center;
+}
+
+.AuthLabel{
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.AuthInput{
+    padding: 0.6rem 0.8rem;
+    font-family: 'Cascadia Code', monospace;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--textMain);
+    background-color: var(--backColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 6px;
+}
+
+.authbtn{
+    margin-top: 0.5rem;
+    padding: 0.6rem 1.2rem;
+    font-family: 'Cascadia Code', monospace;
+    font-size: 1rem;
+    color: var(--btnText);
+    background-color: var(--btnColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.authbtn:hover{
+    background-color: var(--btnHover);
+    transform: scale(1.02);
+}
+
+.authbtn:active{
+    background-color: var(--btnActive);
+    transform: scale(0.98);
+}
+
+.AuthSwitch{
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    text-align: center;
+    color: var(--textSecond);
+}
+
+.AuthSwitch a{
+    color: var(--textMain);
+    font-weight: 600;
+}
