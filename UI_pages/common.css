@@ -1,0 +1,95 @@
+
+:root {
+    --backColor:          #fcdebe;
+    --secondSurface:     #d4d2a5;
+    --textMain:        #3a445d;
+    --textSecond:  #5e5768;
+    --border:      #928779;
+    --btnColor:      #5e5768;
+    --btnText:    #fcdebe;
+    --btnBorder:  #3a445d;
+    --btnHover:   #3a445d;
+    --btnActive:  #3a445d;
+}
+
+[data-theme = "pastel"] {
+    --backColor:          #FCDEBE;  
+    --secondSurface:     #D4d2A5;  
+    --textMain:        #3a445d;  
+    --textSecond:  #5e5768;  
+    --border:      #928779;  
+    --btnColor:      #535768;  
+    --btnText:    #fcdebe;
+    --btnBorder:  #3a445d;
+    --btnHover:   #4a445d;
+    --btnActive:  #3a445d;
+}
+
+body{
+    font-family: 'Cascadia Code', monospace;
+    font-weight: 400;
+    font-style: normal;
+    background-color: var(--backColor);
+    color: var(--textMain);
+}
+
+.Header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.Header_Logo{
+    padding: 0 1rem;
+}
+
+.headerbtn{
+    display: inline-block;
+    padding: 0.6rem 1.2rem;
+    font-size: 1rem;
+    color: var(--btnText);
+    text-decoration: none;
+    border-radius: 6px;
+    border: 1px solid var(--btnBorder);
+    background-color: var(--btnColor);
+    transition: background-color 0.2s, transform 0.2s;
+
+}
+
+.headerbtn a{
+    text-decoration: none;
+    color: var(--btnText);
+    font-family: 'Cascadia Code', monospace;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.headerbtn.active {
+    background-color: var(--btnActive);
+}
+
+.headerbtn:active {
+    background-color: var(--btnActive);
+    transform: scale(0.95);
+}
+
+.headerbtn:hover {
+    background-color: var(--btnHover);
+    transform: scale(1.05);
+}
+
+
+.HeaderNav{
+    display: flex;
+    gap: 1rem;
+    padding-right: 1rem;
+}
+
+.Footer{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-top: 1px solid var(--border);
+}

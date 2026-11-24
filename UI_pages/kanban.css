@@ -1,0 +1,119 @@
+.Container{
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.Board_Header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.Board_Title{
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 400;
+}
+
+.kanbanbtn{
+    padding: 0.6rem 1.2rem;
+    font-family: 'Cascadia Code', monospace;
+    font-size: 1rem;
+    color: var(--btnText);
+    background-color: var(--btnColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.kanbanbtn:hover{
+    background-color: var(--btnHover);
+    transform: scale(1.05);
+}
+
+.kanbanbtn:active{
+    background-color: var(--btnActive);
+    transform: scale(0.95);
+}
+
+.Board{
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 1.5rem;
+    padding: 1.5rem;
+}
+
+.Column{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background-color: var(--secondSurface);
+}
+
+.Column_Header{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.Column_Title{
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.Column_Count{
+    min-width: 1.75rem;
+    padding: 0.1rem 0.5rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--btnText);
+    background-color: var(--btnColor);
+    border-radius: 999px;
+}
+
+.Column_Body{
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    overflow-y: auto;
+}
+
+.Card{
+    padding: 0.75rem 1rem;
+    background-color: var(--backColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 6px;
+    cursor: grab;
+}
+
+.Card p{
+    margin: 0;
+}
+
+.Card_Title{
+    font-weight: 600;
+}
+
+.Card_Desc{
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+    color: var(--textSecond);
+}
+
+.Placeholder{
+    color: var(--textSecond);
+}
