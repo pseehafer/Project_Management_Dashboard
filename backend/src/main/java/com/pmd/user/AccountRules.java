@@ -49,6 +49,24 @@ public final class AccountRules {
         return email;
     }
 
+    /** @return the bio, or null when it was left empty (which clears it) */
+    public static String bio(String raw) {
+        String bio = raw == null ? "" : raw.strip();
+        if (bio.length() > 500) {
+            throw ApiException.badRequest("INVALID_BIO", "Bios can be at most 500 characters");
+        }
+        return bio.isEmpty() ? null : bio;
+    }
+
+    /** @return the company name, or null when it was left empty (which clears it) */
+    public static String company(String raw) {
+        String company = raw == null ? "" : raw.strip();
+        if (company.length() > 99) {
+            throw ApiException.badRequest("INVALID_COMPANY", "Company names can be at most 99 characters");
+        }
+        return company.isEmpty() ? null : company;
+    }
+
     /** A new password (sign-up or change). Not trimmed: spaces are allowed and count. */
     public static String newPassword(String raw) {
         if (raw == null || raw.length() < MIN_PASSWORD_LENGTH) {
