@@ -13,6 +13,16 @@ public final class AccountViews {
     }
 
     /**
+     * Profile edits (TC-06). Leave a field out (null) to keep it; send "" for bio or company to
+     * clear it. Company is a name: the matching company is found or created.
+     */
+    public record UpdateProfileRequest(String name, String username, String bio, String company) {
+    }
+
+    public record ChangePasswordRequest(String currentPassword, String newPassword) {
+    }
+
+    /**
      * What the pages know about a user. Never includes the password hash.
      *
      * @param avatarUrl where to load the profile picture, or null to show the default icon

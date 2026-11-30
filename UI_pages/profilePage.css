@@ -115,3 +115,148 @@
 .Placeholder{
     color: var(--textSecond);
 }
+
+/* ---- Editing (js/profile.js) ---------------------------------------------- */
+
+/* js/profile.js shows and hides parts with the hidden attribute; make sure display rules can't undo it. */
+.ProfileMain [hidden]{
+    display: none !important;
+}
+
+.profilebtn:disabled{
+    opacity: 0.6;
+    cursor: default;
+    transform: none;
+}
+
+.profilebtn.Primary{
+    color: var(--btnText);
+    background-color: var(--btnColor);
+}
+
+.AvatarActions{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.Hint{
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--textSecond);
+}
+
+.DisplayName{
+    margin: 1.25rem 0 0;
+    font-size: 1.5rem;
+}
+
+.ProfileInfo_Text{
+    max-width: 600px;
+}
+
+.InfoLabel{
+    font-weight: 600;
+}
+
+#BioText{
+    white-space: pre-wrap;   /* keep line breaks the user typed */
+    overflow-wrap: anywhere;
+}
+
+.Empty{
+    color: var(--textSecond);
+    font-style: italic;
+}
+
+.PasswordRow{
+    display: flex;
+    align-items: flex-start;
+    gap: 2rem;
+    margin-top: 1.5rem;
+}
+
+.InlineForm{
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 480px;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--secondSurface);
+}
+
+/* The username form sits on one line with its buttons when there is room. */
+.InlineForm_Row{
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.FieldLabel{
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.ProfileInput{
+    padding: 0.5rem 0.7rem;
+    font-family: 'Cascadia Code', monospace;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--textMain);
+    background-color: var(--backColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 6px;
+}
+
+textarea.ProfileInput{
+    resize: vertical;
+}
+
+.FormButtons{
+    display: flex;
+    gap: 0.75rem;
+}
+
+/* Error line under a form, filled in by js/profile.js. */
+.FormMessage{
+    flex-basis: 100%;
+    margin: 0;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.9rem;
+    color: var(--danger);
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background-color: var(--backColor);
+}
+
+.SavedNote{
+    align-self: center;
+    color: var(--success);
+    font-size: 0.9rem;
+}
+
+@media (max-width: 640px){
+    .ProfileMain{
+        padding: 1.5rem 1rem;
+    }
+
+    .AvatarRow,
+    .UsernameRow,
+    .ProfileInfo,
+    .PasswordRow{
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .Username{
+        min-width: 0;
+    }
+}

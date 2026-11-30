@@ -3,6 +3,7 @@ package com.pmd.user;
 import java.sql.Timestamp;
 import java.util.Optional;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -75,6 +76,88 @@ public class UserRepository {
                 .param("exceptId", exceptUserId)
                 .query(Integer.class)
                 .single() > 0;
+    }
+
+    public void updateName(int userId, String name) {
+        updateColumn(userId, "UPDATE user SET name = :value WHERE id = :id", name);
+    }
+
+    public void updateUsername(int userId, String username) {
+        updateColumn(userId, "UPDATE user SET username = :value WHERE id = :id", username);
+    }
+
+    /** @param bio null clears it */
+    public void updateBio(int userId, String bio) {
+        updateColumn(userId, "UPDATE user SET bio = :value WHERE id = :id", bio);
+    }
+
+    /** @param companyId null clears it */
+    public void updateCompany(int userId, Integer companyId) {
+        updateColumn(userId, "UPDATE user SET company_id = :value WHERE id = :id", companyId);
+    }
+
+    public void updatePasswordHash(int userId, String passwordHash) {
+        updateColumn(userId, "UPDATE user SET password_hash = :value WHERE id = :id", passwordHash);
+    }
+
+    private void updateColumn(int userId, String sql, Object value) {
+        jdbc.sql(sql).param("value", value).param("id", userId).update();
+    }
+
+    // ---------------------------------------------------------------- companies
+
+    /** The id of the company with this name (ignoring case), created with just a name if there is none. */
+    public int findOrCreateCompany(String name) {
+        Optional<Integer> existing = findCompany(name);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        try {
+            KeyHolder key = new GeneratedKeyHolder();
+            jdbc.sql("INSERT INTO company (name) VALUES (:name)").param("name", name).update(key, "id");
+            return key.getKey().intValue();
+        } catch (DuplicateKeyException race) {
+            // Another request created it a moment ago (uq_company_name).
+            return findCompany(name).orElseThrow(() -> race);
+        }
+    }
+
+    private Optional<Integer> findCompany(String name) {
+        return jdbc.sql("SELECT id FROM company WHERE LOWER(name) = LOWER(:name) ORDER BY id")
+                .param("name", name)
+                .query(Integer.class)
+                .optional();
+    }
+
+    // ---------------------------------------------------------------- profile pictures
+
+    public Optional<Avatar> findAvatar(int userId) {
+        return jdbc.sql("SELECT content, mime_type FROM user_avatar WHERE user_id = :userId")
+                .param("userId", userId)
+                .query((rs, row) -> new Avatar(rs.getBytes("content"), rs.getString("mime_type")))
+                .optional();
+    }
+
+    /** Replaces the user's picture; updated_at gets a new value, so the picture's URL changes too. */
+    public void saveAvatar(int userId, byte[] content, String mimeType) {
+        deleteAvatar(userId);
+        jdbc.sql("""
+                INSERT INTO user_avatar (user_id, content, mime_type, updated_at)
+                VALUES (:userId, :content, :mimeType, :updatedAt)
+                """)
+                .param("userId", userId)
+                .param("content", content)
+                .param("mimeType", mimeType)
+                .param("updatedAt", new Timestamp(System.currentTimeMillis()))
+                .update();
+    }
+
+    public void deleteAvatar(int userId) {
+        jdbc.sql("DELETE FROM user_avatar WHERE user_id = :userId").param("userId", userId).update();
+    }
+
+    /** A stored profile picture. */
+    public record Avatar(byte[] content, String mimeType) {
     }
 
     /** @return the new user's id */

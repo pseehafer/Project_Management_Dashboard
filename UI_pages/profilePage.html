@@ -26,29 +26,92 @@
                 </div>
             </div>
 
+            <!-- Filled in and made editable by js/profile.js -->
             <div class="ProfileMain">
                 <div class="AvatarRow">
                     <div class="Avatar">
                         <!-- Generic profile icon, shown until the user uploads a picture -->
-                        <svg class="Avatar_Default" viewBox="0 0 160 160" role="img" aria-label="Profile picture">
+                        <svg class="Avatar_Default" id="AvatarDefault" viewBox="0 0 160 160" role="img" aria-label="No profile picture">
                             <circle cx="80" cy="62" r="30" fill="currentColor"/>
                             <path d="M22 160c0-36 26-60 58-60s58 24 58 60z" fill="currentColor"/>
                         </svg>
+                        <img class="Avatar_Img" id="AvatarImg" alt="Your profile picture" hidden>
                     </div>
-                    <button class="profilebtn">Edit Picture</button>
+                    <div class="AvatarActions">
+                        <button type="button" class="profilebtn" id="EditPictureBtn" disabled>Edit Picture</button>
+                        <button type="button" class="profilebtn" id="RemovePictureBtn" hidden>Remove Picture</button>
+                        <input type="file" id="PictureInput" accept="image/jpeg,image/png,image/webp" hidden
+                               aria-label="Choose a profile picture">
+                        <p class="Hint">JPEG, PNG or WebP, up to 5 MB</p>
+                        <p class="FormMessage" id="PictureMessage" role="alert" hidden></p>
+                    </div>
                 </div>
 
+                <p class="DisplayName" id="DisplayName"></p>
+
                 <div class="UsernameRow">
-                    <button class="profilebtn">Change Username</button>
-                    <p class="Username">@username</p>
+                    <button type="button" class="profilebtn" id="ChangeUsernameBtn" disabled>Change Username</button>
+                    <p class="Username" id="UsernameText">@username</p>
+                    <form class="InlineForm InlineForm_Row" id="UsernameForm" hidden>
+                        <label class="FieldLabel">New username
+                            <input class="ProfileInput" type="text" name="username" minlength="3" maxlength="25"
+                                   pattern="[A-Za-z0-9_.\-]+" autocomplete="username" required
+                                   title="3 to 25 letters, numbers, dots, dashes or underscores">
+                        </label>
+                        <div class="FormButtons">
+                            <button type="submit" class="profilebtn Primary">Save</button>
+                            <button type="button" class="profilebtn" data-cancel>Cancel</button>
+                        </div>
+                        <p class="FormMessage" role="alert" hidden></p>
+                    </form>
                 </div>
 
                 <div class="ProfileInfo">
-                    <div class="ProfileInfo_Text">
-                        <p>Bio: A short description about yourself goes here.</p>
-                        <p>Company: Company Name</p>
+                    <div class="ProfileInfo_Text" id="InfoText">
+                        <p><span class="InfoLabel">Bio:</span> <span id="BioText"></span></p>
+                        <p><span class="InfoLabel">Company:</span> <span id="CompanyText"></span></p>
+                        <p><span class="InfoLabel">Email:</span> <span id="EmailText"></span></p>
                     </div>
-                    <button class="profilebtn">Edit Bio</button>
+                    <button type="button" class="profilebtn" id="EditProfileBtn" disabled>Edit Profile</button>
+                    <form class="InlineForm" id="ProfileForm" hidden>
+                        <label class="FieldLabel">Name
+                            <input class="ProfileInput" type="text" name="name" maxlength="99" autocomplete="name" required>
+                        </label>
+                        <label class="FieldLabel">Bio
+                            <textarea class="ProfileInput" name="bio" maxlength="500" rows="4"
+                                      placeholder="A short description about yourself"></textarea>
+                        </label>
+                        <label class="FieldLabel">Company
+                            <input class="ProfileInput" type="text" name="company" maxlength="99" autocomplete="organization">
+                        </label>
+                        <div class="FormButtons">
+                            <button type="submit" class="profilebtn Primary">Save</button>
+                            <button type="button" class="profilebtn" data-cancel>Cancel</button>
+                        </div>
+                        <p class="FormMessage" role="alert" hidden></p>
+                    </form>
+                </div>
+
+                <div class="PasswordRow">
+                    <button type="button" class="profilebtn" id="ChangePasswordBtn" disabled>Change Password</button>
+                    <form class="InlineForm" id="PasswordForm" hidden>
+                        <label class="FieldLabel">Current password
+                            <input class="ProfileInput" type="password" name="currentPassword" autocomplete="current-password" required>
+                        </label>
+                        <label class="FieldLabel">New password
+                            <input class="ProfileInput" type="password" name="newPassword" minlength="8" maxlength="72"
+                                   autocomplete="new-password" required>
+                            <span class="Hint">At least 8 characters</span>
+                        </label>
+                        <label class="FieldLabel">Confirm new password
+                            <input class="ProfileInput" type="password" name="confirm" autocomplete="new-password" required>
+                        </label>
+                        <div class="FormButtons">
+                            <button type="submit" class="profilebtn Primary">Save</button>
+                            <button type="button" class="profilebtn" data-cancel>Cancel</button>
+                        </div>
+                        <p class="FormMessage" role="alert" hidden></p>
+                    </form>
                 </div>
 
                 <div class="Activity">
@@ -63,5 +126,7 @@
                 <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>
             </div>
         </div>
+
+        <script src="js/profile.js" defer></script>
     </body>
 </html>
