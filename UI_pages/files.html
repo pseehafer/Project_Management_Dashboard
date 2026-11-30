@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="pastel">
+    <head>
+        <title>Files</title>
+        <link rel="stylesheet" href="common.css">
+        <link rel="stylesheet" href="files.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Cascadia+Code&display=swap" rel="stylesheet">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body>
+        <a class="SkipLink" href="#FilesPanel">Skip to files</a>
+        <div class="Container">
+            <div class="Header">
+                <div class="Header_Logo">
+                    <a href="projectPage.html"><img src="images/logo.png" alt="Logo"></a>
+                </div>
+                <div class="HeaderNav">
+                    <a href="projectPage.html" class="headerbtn">Projects</a>
+                    <a href="files.html" class="headerbtn active" aria-current="page">Files</a>
+                    <a href="collabPage.html" class="headerbtn">Collaborators</a>
+                    <a href="profilePage.html" class="headerbtn">Profile</a>
+                </div>
+            </div>
+
+            <div class="FilesHeader">
+                <div class="FilesHeader_Title">
+                    <h1 class="FilesTitle" id="FilesTitle">Files</h1>
+                    <span class="Tag" id="RoleTag" hidden></span>
+                </div>
+                <div class="FilesToolbar" id="Toolbar" hidden>
+                    <button type="button" class="filesbtnAlt SidebarToggle" id="SidebarToggle" aria-expanded="false" aria-controls="Sidebar">Folders</button>
+                    <button type="button" class="filesbtn" id="UploadBtn">Upload</button>
+                    <button type="button" class="filesbtn" id="NewFolderBtn">New folder</button>
+                    <button type="button" class="filesbtn" id="ZipBtn">Download as zip</button>
+                    <input type="file" id="FileInput" multiple hidden aria-label="Choose files to upload">
+                </div>
+            </div>
+
+            <nav class="Breadcrumb" id="Breadcrumb" aria-label="Folder path" hidden>
+                <ol id="CrumbList"></ol>
+            </nav>
+
+            <div class="FilesLayout" id="FilesLayout" data-view="projects">
+                <aside class="Sidebar" id="Sidebar" aria-label="Folders" hidden>
+                    <div id="TreeRoot"></div>
+                </aside>
+
+                <main class="FilesPanel" id="FilesPanel" tabindex="-1">
+                    <div class="PanelBar" id="PanelBar" hidden>
+                        <div class="FilterBox">
+                            <label class="FilterLabel" for="FilterInput">Filter</label>
+                            <input type="search" class="TextInput" id="FilterInput" placeholder="Name contains..." autocomplete="off">
+                        </div>
+                        <div class="BulkBar" id="BulkBar" hidden>
+                            <span class="BulkCount" id="BulkCount" role="status"></span>
+                            <button type="button" class="filesbtnAlt" id="BulkDownload">Download</button>
+                            <button type="button" class="filesbtnAlt" id="BulkMove">Move</button>
+                            <button type="button" class="filesbtnDanger" id="BulkDelete">Delete</button>
+                            <button type="button" class="filesbtnAlt" id="BulkClear">Clear selection</button>
+                        </div>
+                    </div>
+
+                    <div class="TableWrap" id="TableWrap" hidden>
+                        <table class="FileTable" role="table">
+                            <caption class="visually-hidden">Files and folders in this folder</caption>
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th role="columnheader" class="Col_Select"><input type="checkbox" id="SelectAll" aria-label="Select all"></th>
+                                    <th role="columnheader" class="Col_Name" id="ThName"><button type="button" class="SortBtn">Name</button></th>
+                                    <th role="columnheader" class="Col_Task">Task</th>
+                                    <th role="columnheader" class="Col_Size" id="ThSize"><button type="button" class="SortBtn">Size</button></th>
+                                    <th role="columnheader" class="Col_By">Uploaded by</th>
+                                    <th role="columnheader" class="Col_Modified" id="ThModified"><button type="button" class="SortBtn">Modified</button></th>
+                                    <th role="columnheader" class="Col_Actions"><span class="visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="FileBody" role="rowgroup"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="ProjectsView" id="ProjectsView" hidden></div>
+
+                    <div class="EmptyState" id="EmptyState" hidden>
+                        <p class="EmptyText" id="EmptyText"></p>
+                        <div class="EmptyActions" id="EmptyActions"></div>
+                    </div>
+
+                    <div class="DropOverlay" id="DropOverlay" aria-hidden="true">
+                        <p id="DropText"></p>
+                    </div>
+                </main>
+
+                <aside class="DetailsPanel" id="DetailsPanel" aria-labelledby="DetailsTitle" hidden>
+                    <div class="DetailsHeader">
+                        <h2 class="DetailsTitle" id="DetailsTitle" tabindex="-1"></h2>
+                        <button type="button" class="filesbtnAlt" id="DetailsClose">Close</button>
+                    </div>
+                    <dl class="DetailsList" id="DetailsList"></dl>
+                    <div class="DetailsActions" id="DetailsActions"></div>
+                </aside>
+            </div>
+
+            <div class="Footer">
+                <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>
+                <p class="DevUser" id="DevUser"></p>
+            </div>
+        </div>
+
+        <dialog class="Dialog" id="Dialog" aria-labelledby="DialogTitle">
+            <form class="Dialog_Form" id="DialogForm" method="dialog" novalidate>
+                <h2 class="Dialog_Title" id="DialogTitle"></h2>
+                <div class="Dialog_Body" id="DialogBody"></div>
+                <p class="Dialog_Error" id="DialogError" role="alert" hidden></p>
+                <div class="Dialog_Actions">
+                    <button type="button" class="filesbtnAlt" id="DialogCancel">Cancel</button>
+                    <button type="submit" class="filesbtn" id="DialogOk">OK</button>
+                </div>
+            </form>
+        </dialog>
+
+        <div class="Toasts" id="Toasts" role="status" aria-live="polite"></div>
+
+        <script src="js/api.js" defer></script>
+        <script src="js/files-util.js" defer></script>
+        <script src="js/files-actions.js" defer></script>
+        <script src="js/files.js" defer></script>
+    </body>
+</html>

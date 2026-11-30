@@ -10,6 +10,8 @@
     --btnBorder:  #3a445d;
     --btnHover:   #3a445d;
     --btnActive:  #3a445d;
+    --danger:     #8e2c2c;
+    --success:    #2e5e3a;
 }
 
 [data-theme = "pastel"] {
@@ -23,6 +25,8 @@
     --btnBorder:  #3a445d;
     --btnHover:   #4a445d;
     --btnActive:  #3a445d;
+    --danger:     #8e2c2c;
+    --success:    #2e5e3a;
 }
 
 body{
