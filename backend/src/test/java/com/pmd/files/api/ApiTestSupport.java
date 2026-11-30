@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 import com.jayway.jsonpath.JsonPath;
-import com.pmd.auth.DevHeaderCurrentUserProvider;
+import com.pmd.auth.SessionCurrentUserProvider;
 import com.pmd.files.storage.FileStorage;
 
 /**
@@ -70,7 +70,7 @@ abstract class ApiTestSupport {
 
     /** Sends the request as the given user (the dev login stub reads this header). */
     ResultActions as(int userId, AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
-        return mvc.perform(request.header(DevHeaderCurrentUserProvider.HEADER, userId));
+        return mvc.perform(request.header(SessionCurrentUserProvider.HEADER, userId));
     }
 
     /** Same as {@link #as}, with a JSON body. */

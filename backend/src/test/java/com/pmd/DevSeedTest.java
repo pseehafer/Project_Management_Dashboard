@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -29,6 +30,14 @@ class DevSeedTest {
                 .isEqualTo(2); // one root per project
         assertThat(jdbc.sql("SELECT assignee_id FROM task WHERE status = 'in_progress' ORDER BY position")
                 .query(Integer.class).list()).containsExactly(2, 1);
+    }
+
+    @Test
+    void everySampleUserCanSignInWithPassword123() {
+        BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
+        assertThat(jdbc.sql("SELECT password_hash FROM user ORDER BY id").query(String.class).list())
+                .hasSize(4)
+                .allSatisfy(hash -> assertThat(bcrypt.matches("password123", hash)).isTrue());
     }
 
     @Test

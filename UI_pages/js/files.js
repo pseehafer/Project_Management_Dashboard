@@ -429,7 +429,7 @@
   // ---- start
   async function init() {
     wire();
-    $('DevUser').textContent = 'Acting as user #' + (sessionStorage.getItem('devUserId') || 'default');
+    Session.ready.then((user) => { if (user) $('DevUser').textContent = 'Signed in as @' + user.username; });
     const folderId = Number(params.get('folder'));
     const projectId = Number(params.get('project'));
     panel.setAttribute('aria-busy', 'true');

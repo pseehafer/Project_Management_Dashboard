@@ -3,9 +3,9 @@ package com.pmd.auth;
 /**
  * Tells the backend which user is making the current request.
  *
- * <p>Today only {@link DevHeaderCurrentUserProvider} exists (a stand-in for login). When real
- * login is added (e.g. Spring Security sessions), write an implementation that returns the
- * logged-in user's id and delete the dev one; no filesystem code has to change.
+ * <p>The one implementation, {@link SessionCurrentUserProvider}, reads the user stored in the
+ * session at sign-in. Controllers only depend on this interface, so the way people sign in
+ * can change without touching them.
  */
 public interface CurrentUserProvider {
 
