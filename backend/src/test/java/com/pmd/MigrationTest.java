@@ -38,4 +38,27 @@ class MigrationTest {
 
         assertThat(columns).contains("id", "name", "owner_id").doesNotContain("folder");
     }
+
+    @Test
+    void avatarsHaveTheirOwnTable() {
+        List<String> userColumns = jdbc.sql("""
+                SELECT LOWER(column_name) FROM information_schema.columns
+                WHERE LOWER(table_name) = 'user'
+                """).query(String.class).list();
+        List<String> avatarColumns = jdbc.sql("""
+                SELECT LOWER(column_name) FROM information_schema.columns
+                WHERE LOWER(table_name) = 'user_avatar'
+                """).query(String.class).list();
+
+        assertThat(userColumns).contains("password_hash", "bio", "company_id").doesNotContain("avatar_path");
+        assertThat(avatarColumns).contains("user_id", "content", "mime_type", "updated_at");
+    }
+
+    @Test
+    void aCompanyNeedsOnlyAName() {
+        jdbc.sql("INSERT INTO company (name) VALUES ('Name Only Inc')").update();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM company WHERE name = 'Name Only Inc'").query(Integer.class).single())
+                .isEqualTo(1);
+        jdbc.sql("DELETE FROM company WHERE name = 'Name Only Inc'").update();
+    }
 }

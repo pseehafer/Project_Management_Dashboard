@@ -89,6 +89,36 @@
     transform: scale(0.98);
 }
 
+.authbtn:disabled{
+    opacity: 0.6;
+    cursor: progress;
+    transform: none;
+}
+
+.AuthHint{
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--textSecond);
+}
+
+/* Error or success line above the button; filled in by js/signIn.js. */
+.AuthMessage{
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+    border-radius: 6px;
+    border: 1px solid currentColor;
+    background-color: var(--backColor);
+}
+
+.AuthMessage[data-kind="error"]{
+    color: var(--danger);
+}
+
+.AuthMessage[data-kind="success"]{
+    color: var(--success);
+}
+
 .AuthSwitch{
     margin: 0.25rem 0 0;
     font-size: 0.9rem;

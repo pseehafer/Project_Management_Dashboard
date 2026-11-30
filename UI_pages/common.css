@@ -91,6 +91,17 @@ body{
     padding-right: 1rem;
 }
 
+/* The Sign out button (added by js/session.js) is a <button>, which doesn't inherit the font. */
+button.headerbtn{
+    font-family: 'Cascadia Code', monospace;
+    cursor: pointer;
+}
+
+/* js/session.js hides the page until it knows who is signed in, so it doesn't flash before a redirect. */
+html[data-auth="checking"] body{
+    visibility: hidden;
+}
+
 .Footer{
     display: flex;
     justify-content: center;

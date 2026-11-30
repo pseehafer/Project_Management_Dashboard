@@ -6,24 +6,34 @@
 //   download('/api/files/' + fileId + '/content');
 //
 // Errors are thrown as Error(message) with .status (403, 404, 409, 423...) and .code.
-
-// TEMPORARY until login exists: open any page with ?as=<userId> to act as that user in this tab.
-const asUser = new URLSearchParams(location.search).get('as');
-if (asUser) sessionStorage.setItem('devUserId', asUser);
+// Who you are comes from the sign-in cookie, which the browser sends by itself.
+// If the server says nobody is signed in (401 NOT_LOGGED_IN), the page goes to the Sign In page,
+// which comes back here afterwards.
 
 function headers() {
-  const id = sessionStorage.getItem('devUserId');
-  return id ? { 'X-Dev-User-Id': id } : {};
+  return {};
+}
+
+// Sends the browser to the Sign In page, remembering this page so it can come back.
+function goToSignIn() {
+  if (/signIn\.html$/i.test(location.pathname)) return;
+  const here = location.pathname.split('/').pop() + location.search + location.hash;
+  location.href = 'signIn.html?next=' + encodeURIComponent(here);
+}
+
+function failure(status, body) {
+  if (status === 401 && body.error === 'NOT_LOGGED_IN') goToSignIn();
+  const err = new Error(body.message || 'Request failed (' + status + ')');
+  err.status = status;
+  err.code = body.error;
+  return err;
 }
 
 // Throws the backend's {error, message} if the request failed, otherwise returns the response.
 async function check(res) {
   if (res.ok) return res;
   const body = await res.json().catch(() => ({}));
-  const err = new Error(body.message || 'Request failed (' + res.status + ')');
-  err.status = res.status;
-  err.code = body.error;
-  throw err;
+  throw failure(res.status, body);
 }
 
 // JSON request. Returns the parsed response, or null when there is no body (e.g. DELETE).
@@ -78,10 +88,7 @@ function uploadWithProgress(folderId, files, taskId, onProgress) {
       let body = {};
       try { body = JSON.parse(xhr.responseText); } catch (e) { /* no JSON body */ }
       if (xhr.status >= 200 && xhr.status < 300) return resolve(body);
-      const err = new Error(body.message || 'Request failed (' + xhr.status + ')');
-      err.status = xhr.status;
-      err.code = body.error;
-      reject(err);
+      reject(failure(xhr.status, body));
     };
     xhr.onerror = () => {
       const err = new Error("Can't reach the server");

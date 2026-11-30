@@ -10,7 +10,6 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
     </head>
-    <!-- Just the framework for the Sign In page.  Will add actual functionality later. This is just the front end for now.  -->
     <body>
         <div class="Container">
             <div class="Header">
@@ -24,33 +23,39 @@
                     <form class="AuthPanel" id="create">
                         <h1 class="AuthTitle">Create Account</h1>
                         <label class="AuthLabel">Name
-                            <input class="AuthInput" type="text" name="name" maxlength="99" autocomplete="name">
+                            <input class="AuthInput" type="text" name="name" maxlength="99" autocomplete="name" required>
                         </label>
                         <label class="AuthLabel">Username
-                            <input class="AuthInput" type="text" name="username" maxlength="25" autocomplete="username">
+                            <input class="AuthInput" type="text" name="username" minlength="3" maxlength="25"
+                                   pattern="[A-Za-z0-9_.\-]+" autocomplete="username" required
+                                   title="3 to 25 letters, numbers, dots, dashes or underscores">
                         </label>
                         <label class="AuthLabel">Email
-                            <input class="AuthInput" type="email" name="email" maxlength="100" autocomplete="email">
+                            <input class="AuthInput" type="email" name="email" maxlength="100" autocomplete="email" required>
                         </label>
                         <label class="AuthLabel">Password
-                            <input class="AuthInput" type="password" name="password" autocomplete="new-password">
+                            <input class="AuthInput" type="password" name="password" minlength="8" maxlength="72"
+                                   autocomplete="new-password" required aria-describedby="PasswordHint">
+                            <span class="AuthHint" id="PasswordHint">At least 8 characters</span>
                         </label>
                         <label class="AuthLabel">Confirm Password
-                            <input class="AuthInput" type="password" name="confirm" autocomplete="new-password">
+                            <input class="AuthInput" type="password" name="confirm" autocomplete="new-password" required>
                         </label>
-                        <button type="button" class="authbtn">Create Account</button>
+                        <p class="AuthMessage" id="CreateMessage" role="alert" hidden></p>
+                        <button type="submit" class="authbtn">Create Account</button>
                         <p class="AuthSwitch">Already have an account? <a href="#signIn">Sign in</a></p>
                     </form>
 
                     <form class="AuthPanel" id="signIn">
                         <h1 class="AuthTitle">Sign In</h1>
                         <label class="AuthLabel">Email
-                            <input class="AuthInput" type="email" name="email" maxlength="100" autocomplete="email">
+                            <input class="AuthInput" type="email" name="email" maxlength="100" autocomplete="email" required>
                         </label>
                         <label class="AuthLabel">Password
-                            <input class="AuthInput" type="password" name="password" autocomplete="current-password">
+                            <input class="AuthInput" type="password" name="password" autocomplete="current-password" required>
                         </label>
-                        <button type="button" class="authbtn">Sign In</button>
+                        <p class="AuthMessage" id="SignInMessage" role="alert" hidden></p>
+                        <button type="submit" class="authbtn">Sign In</button>
                         <p class="AuthSwitch">New here? <a href="#create">Create an account</a></p>
                     </form>
                 </div>
@@ -60,5 +65,8 @@
                 <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>
             </div>
         </div>
+
+        <script src="js/api.js" defer></script>
+        <script src="js/signIn.js" defer></script>
     </body>
 </html>
