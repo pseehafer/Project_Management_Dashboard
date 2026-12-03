@@ -105,6 +105,7 @@
     const tag = $('RoleTag');
     tag.hidden = false;
     tag.textContent = 'Role: ' + f.role + (f.canWrite ? '' : ' (view only)');
+    $('BoardLink').href = 'kanban.html?project=' + f.projectId;
 
     const noWrite = f.canWrite ? '' : 'You have view-only access to this folder';
     for (const id of ['UploadBtn', 'NewFolderBtn']) {
