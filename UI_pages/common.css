@@ -1,7 +1,5 @@
 
-/* Themes: set data-theme on <html> to graphite (the default), night, or pastel (the original
-   palette, kept for rollback). Every theme defines every token below.
-   Colors were chosen in OKLCH (shown in the comments) and are written as hex. */
+
 :root,
 [data-theme="graphite"] {
     --backColor:      #f7f9fc;  /* oklch(0.981 0.005 258) */
@@ -36,7 +34,7 @@
     --font-ui:        'IBM Plex Sans', system-ui, sans-serif;
 }
 
-[data-theme = "pastel"] {
+[data-theme = "project"] {
     --backColor:     #37323E;
     --secondSurface: #45404D;
     --textMain:      #E4E2E6;
