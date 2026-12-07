@@ -11,6 +11,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script src="js/api.js"></script>
         <script src="js/session.js"></script>
+        <script src="js/projects.js" defer></script>
     </head>
     <!-- Just used the google api for fonts, it's called Cascade Code. 
      I feel like we use this as kind of a template for the rest of our pages. Obviously changing
@@ -34,18 +35,77 @@
                     <a href="profilePage.html" class="headerbtn">Profile</a>
                 </div>
             </div>
-            <div class="Sub_Header">
-                <p class="subHeader">Name</p>
-                <p class="subHeader">Date</p>
-                <p class="subHeader">Visibility</p>
-                <p class="subHeader">Something</p>
-            </div>
-            <div class="ProjectList">
-                <p>Something goes here</p>
-            </div>
+            <main class="Projects">
+                <div class="Projects_Toolbar">
+                    <h1 class="Projects_Title">My Projects</h1>
+                    <p class="Projects_Status" id="ProjectsStatus" role="status"></p>
+                    <button type="button" class="projectbtn" id="CreateProjectBtn">Create +</button>
+                </div>
+
+                <table class="ProjectTable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Due date</th>
+                            <th scope="col">Visibility</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Members</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ProjectRows" aria-live="polite"></tbody>
+                </table>
+                <p class="Projects_Message" id="ProjectsMessage" hidden></p>
+            </main>
             <div class="Footer">
                 <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>
             </div>
         </div>
+
+        <!-- Create Project (TC-02) with collaborators (TC-03). Filled in by js/projects.js. -->
+        <dialog class="Dialog" id="CreateDialog" aria-labelledby="CreateTitle">
+            <form class="Dialog_Form" id="CreateForm" novalidate>
+                <h2 class="Dialog_Title" id="CreateTitle">Create a project</h2>
+                <div class="Dialog_Body">
+                    <div class="Field">
+                        <label class="Field_Label" for="ProjectName">Name</label>
+                        <input type="text" id="ProjectName" name="name" maxlength="50" required autocomplete="off">
+                    </div>
+                    <div class="Field">
+                        <label class="Field_Label" for="ProjectDescription">Description <span class="Optional">(optional)</span></label>
+                        <textarea id="ProjectDescription" name="description" maxlength="500" rows="3"></textarea>
+                    </div>
+                    <div class="Field_Row">
+                        <div class="Field">
+                            <label class="Field_Label" for="ProjectDueDate">Due date <span class="Optional">(optional)</span></label>
+                            <input type="date" id="ProjectDueDate" name="dueDate">
+                        </div>
+                        <div class="Field">
+                            <label class="Field_Label" for="ProjectVisibility">Visibility</label>
+                            <select id="ProjectVisibility" name="visibility">
+                                <option value="private" selected>Private</option>
+                                <option value="public">Public</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="Field">
+                        <label class="Field_Label" for="CollabSearch">Collaborators <span class="Optional">(optional)</span></label>
+                        <div class="Combo">
+                            <input type="text" id="CollabSearch" autocomplete="off" placeholder="Search by username or name"
+                                   role="combobox" aria-autocomplete="list" aria-expanded="false"
+                                   aria-controls="CollabResults" aria-describedby="CollabHint">
+                            <ul class="Combo_List" id="CollabResults" role="listbox" aria-label="Matching people" hidden></ul>
+                        </div>
+                        <p class="Field_Hint" id="CollabHint">Editors can change files and tasks. Viewers can only look.</p>
+                        <ul class="CollabList" id="CollabList" aria-label="Collaborators to add"></ul>
+                    </div>
+                </div>
+                <p class="Dialog_Error" id="CreateError" role="alert" hidden></p>
+                <div class="Dialog_Actions">
+                    <button type="button" class="projectbtnAlt" id="CreateCancel">Cancel</button>
+                    <button type="submit" class="projectbtn" id="CreateSubmit">Create project</button>
+                </div>
+            </form>
+        </dialog>
     </body>
 </html>
