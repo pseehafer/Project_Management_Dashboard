@@ -2,6 +2,7 @@ package com.pmd.user;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
@@ -15,6 +16,7 @@ import com.pmd.common.ApiException;
 import com.pmd.user.AccountViews.ChangePasswordRequest;
 import com.pmd.user.AccountViews.ProfileView;
 import com.pmd.user.AccountViews.UpdateProfileRequest;
+import com.pmd.user.AccountViews.UserSearchResult;
 import com.pmd.user.UserRepository.Avatar;
 
 /** The Profile page (TC-06): name, username, bio, company, password and profile picture. */
@@ -30,6 +32,23 @@ public class ProfileService {
         this.users = users;
         this.passwords = passwords;
         this.maxAvatarSize = maxAvatarSize;
+    }
+
+    /** Fewer letters than this match too many people to be useful, so they return nothing. */
+    static final int MIN_SEARCH_LENGTH = 2;
+    static final int MAX_SEARCH_RESULTS = 10;
+
+    /** People to add as collaborators: matches on username or name, never on email. */
+    @Transactional(readOnly = true)
+    public List<UserSearchResult> search(int userId, String query) {
+        String text = query == null ? "" : query.strip();
+        if (text.startsWith("@")) {
+            text = text.substring(1); // "@bob" is how usernames are shown on the pages
+        }
+        if (text.length() < MIN_SEARCH_LENGTH || text.length() > 100) {
+            return List.of();
+        }
+        return users.search(text, userId, MAX_SEARCH_RESULTS).stream().map(UserSearchResult::of).toList();
     }
 
     /** Applies the fields that were sent. All are checked before anything is saved. */
