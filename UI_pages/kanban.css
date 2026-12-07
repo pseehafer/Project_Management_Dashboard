@@ -20,7 +20,7 @@
 
 .kanbanbtn{
     padding: 0.6rem 1.2rem;
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     font-size: 1rem;
     color: var(--btnText);
     background-color: var(--btnColor);

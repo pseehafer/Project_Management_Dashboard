@@ -50,7 +50,7 @@
 .SearchInput{
     flex: 1;
     padding: 0.6rem 0.8rem;
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     color: var(--textMain);
     background-color: var(--backColor);
     border: 1px solid var(--btnBorder);
@@ -63,7 +63,7 @@
 
 .SearchBtn{
     padding: 0.6rem 1.2rem;
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     font-size: 1rem;
     color: var(--btnText);
     text-decoration: none;

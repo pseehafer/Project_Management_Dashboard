@@ -15,7 +15,7 @@
 .profilebtn{
     padding: 0.4rem 1rem;
     font-size: 0.9rem;
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     color: var(--btnColor);
     border-radius: 6px;
     border: 1px solid var(--btnBorder);
@@ -206,7 +206,7 @@
 
 .ProfileInput{
     padding: 0.5rem 0.7rem;
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     font-size: 1rem;
     font-weight: 400;
     color: var(--textMain);

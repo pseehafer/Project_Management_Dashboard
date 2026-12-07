@@ -57,7 +57,7 @@
 
 .AuthInput{
     padding: 0.6rem 0.8rem;
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     font-size: 1rem;
     font-weight: 400;
     color: var(--textMain);
@@ -69,7 +69,7 @@
 .authbtn{
     margin-top: 0.5rem;
     padding: 0.6rem 1.2rem;
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     font-size: 1rem;
     color: var(--btnText);
     background-color: var(--btnColor);

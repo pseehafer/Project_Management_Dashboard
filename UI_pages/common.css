@@ -1,20 +1,40 @@
 
-:root {
-    --backColor:          #fcdebe;
-    --secondSurface:     #d4d2a5;
-    --textMain:        #3a445d;
-    --textSecond:  #5e5768;
-    --border:      #928779;
-    --btnColor:      #5e5768;
-    --btnText:    #fcdebe;
-    --btnBorder:  #3a445d;
-    --btnHover:   #3a445d;
-    --btnActive:  #3a445d;
-    --danger:     #8e2c2c;
-    --success:    #2e5e3a;
+
+:root,
+[data-theme="graphite"] {
+    --backColor:      #f7f9fc;  /* oklch(0.981 0.005 258) */
+    --secondSurface:  #e6ebf2;  /* oklch(0.938 0.011 257) */
+    --textMain:       #282e38;  /* oklch(0.300 0.020 261) */
+    --textSecond:     #535b67;  /* oklch(0.469 0.022 258) */
+    --border:         #79818b;  /* oklch(0.600 0.018 254) */
+    --btnColor:       #346aac;  /* oklch(0.520 0.120 255) */
+    --btnText:        #f7f9fc;  /* oklch(0.981 0.005 258) */
+    --btnBorder:      #2b3648;  /* oklch(0.331 0.035 260) */
+    --btnHover:       #215193;  /* oklch(0.439 0.120 257) */
+    --btnActive:      #132b5a;  /* oklch(0.300 0.090 262) */
+    --danger:         #b4410d;  /* oklch(0.530 0.160 40) */
+    --success:        #155855;  /* oklch(0.419 0.065 191) */
+    --font-ui:        'Atkinson Hyperlegible Next', system-ui, sans-serif;
 }
 
-[data-theme = "pastel"] {
+[data-theme="night"] {
+    color-scheme: dark;  /* dark native checkboxes, scrollbars and default link colors */
+    --backColor:      #1d1a21;  /* oklch(0.224 0.014 305) */
+    --secondSurface:  #2f2a35;  /* oklch(0.295 0.021 306) */
+    --textMain:       #eae8ed;  /* oklch(0.934 0.007 304) */
+    --textSecond:     #bfbdc1;  /* oklch(0.801 0.006 308) */
+    --border:         #7e7b86;  /* oklch(0.589 0.017 298) */
+    --btnColor:       #dec26d;  /* oklch(0.820 0.110 92) */
+    --btnText:        #1d1a21;  /* oklch(0.224 0.014 305) */
+    --btnBorder:      #c5c3ca;  /* oklch(0.821 0.010 299) */
+    --btnHover:       #ecd386;  /* oklch(0.871 0.100 92) */
+    --btnActive:      #edeadb;  /* oklch(0.935 0.020 98) */
+    --danger:         #e97362;  /* oklch(0.690 0.150 30) */
+    --success:        #49c4b7;  /* oklch(0.749 0.110 185) */
+    --font-ui:        'IBM Plex Sans', system-ui, sans-serif;
+}
+
+[data-theme = "project"] {
     --backColor:     #37323E;
     --secondSurface: #45404D;
     --textMain:      #E4E2E6;
@@ -27,10 +47,12 @@
     --btnActive:     #C9A532;
     --danger:        #F4A6A6;
     --success:       #A9DDB0;
+    --font-ui:       'Cascadia Code', monospace;
 }
 
+
 body{
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     font-weight: 400;
     font-style: normal;
     background-color: var(--backColor);
@@ -100,7 +122,7 @@ body{
 .headerbtn a{
     text-decoration: none;
     color: var(--btnText);
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     font-weight: 400;
     font-style: normal;
 }
@@ -128,7 +150,7 @@ body{
 
 /* The Sign out button (added by js/session.js) is a <button>, which doesn't inherit the font. */
 button.headerbtn{
-    font-family: 'Cascadia Code', monospace;
+    font-family: var(--font-ui);
     cursor: pointer;
 }
 
