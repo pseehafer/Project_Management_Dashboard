@@ -9,7 +9,7 @@ import org.springframework.stereotype.Repository;
 /**
  * Reads project membership (project_member). Requirement NFR-9: users only see projects they
  * own or are members of, so every filesystem request starts with {@link #findRole}.
- * Note: the create-project code must also insert the owner here with role = 'owner'.
+ * {@link ProjectService#create} inserts the owner here with role = 'owner', plus any collaborators.
  */
 @Repository
 public class MemberRepository {
@@ -46,6 +46,15 @@ public class MemberRepository {
                         rs.getString("description"),
                         ProjectRole.fromDb(rs.getString("role"))))
                 .list();
+    }
+
+    /** Adds the user to the project. Throws DuplicateKeyException if they're already a member. */
+    public void insert(int projectId, int userId, ProjectRole role) {
+        jdbc.sql("INSERT INTO project_member (project_id, user_id, role) VALUES (:projectId, :userId, :role)")
+                .param("projectId", projectId)
+                .param("userId", userId)
+                .param("role", role.dbValue())
+                .update();
     }
 
     public Optional<String> findProjectName(int projectId) {

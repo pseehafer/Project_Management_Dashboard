@@ -165,3 +165,76 @@ html[data-auth="checking"] body{
     align-items: center;
     border-top: 1px solid var(--border);
 }
+
+/* ---- dialog (native element) and form fields: shared by Files and Projects ---- */
+
+.Dialog{
+    width: min(32rem, calc(100vw - 2rem));
+    padding: 0;
+    font-family: var(--font-ui);
+    color: var(--textMain);
+    background-color: var(--secondSurface);
+    border: 1px solid var(--btnBorder);
+    border-radius: 16px;
+}
+
+.Dialog::backdrop{
+    background-color: var(--textMain);
+    opacity: 0.55;
+}
+
+.Dialog_Form{
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem;
+}
+
+.Dialog_Title{
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.Dialog_Body{
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.Dialog_Error{
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    color: var(--danger);
+    background-color: var(--backColor);
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.Dialog_Actions{
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.Field{
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+}
+
+.Field_Label{
+    padding: 0;
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+}
+
+.Field_Hint{
+    margin: 0;
+    font-size: 0.9rem;
+}

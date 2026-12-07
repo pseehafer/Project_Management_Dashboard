@@ -62,8 +62,8 @@ public class FolderRepository {
     }
 
     /**
-     * Every project has exactly one root folder. Creating projects is a different API, so the
-     * root is created the first time anyone opens the project's files.
+     * Every project has exactly one root folder. New projects get theirs when they're created
+     * (ProjectService); older ones get it the first time anyone opens the project's files.
      */
     public FolderRecord findOrCreateRoot(int projectId, String projectName) {
         return findRoot(projectId).orElseGet(() -> {

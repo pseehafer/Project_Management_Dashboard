@@ -1,5 +1,6 @@
 package com.pmd.user;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.http.CacheControl;
@@ -23,6 +24,7 @@ import com.pmd.auth.CurrentUserProvider;
 import com.pmd.user.AccountViews.ChangePasswordRequest;
 import com.pmd.user.AccountViews.ProfileView;
 import com.pmd.user.AccountViews.UpdateProfileRequest;
+import com.pmd.user.AccountViews.UserSearchResult;
 import com.pmd.user.UserRepository.Avatar;
 
 /** The signed-in user's profile (TC-06), and everyone's profile pictures. */
@@ -43,6 +45,12 @@ public class ProfileController {
     @GetMapping("/me")
     public ProfileView me() {
         return accounts.profile(currentUser.currentUserId());
+    }
+
+    /** Find people to add to a project: ?q= part of a username or name (2+ letters). No emails. */
+    @GetMapping("/search")
+    public List<UserSearchResult> search(@RequestParam(name = "q", required = false) String query) {
+        return profiles.search(currentUser.currentUserId(), query);
     }
 
     /** Name, username, bio and/or company; fields left out keep their value. */
