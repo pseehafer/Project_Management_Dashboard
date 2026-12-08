@@ -1,23 +1,341 @@
 .Container{
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
 }
 
-.Sub_Header{
-    height: 6vh;
+.Projects{
+    flex: 1;
+    padding: 1.5rem;
+}
+
+:focus-visible{
+    outline: 2px solid var(--btnBorder);
+    outline-offset: 2px;
+}
+
+/* ---- buttons: same look as .kanbanbtn (filled) and .profilebtn (outlined) ---- */
+
+.projectbtn,
+.projectbtnAlt{
+    display: inline-block;
+    min-height: 24px;
+    font-family: var(--font-ui);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.projectbtn{
+    padding: 0.6rem 1.2rem;
+    font-size: 1rem;
+    color: var(--btnText);
+    background-color: var(--btnColor);
+    border: 1px solid var(--btnBorder);
+}
+
+.projectbtnAlt{
+    padding: 0.4rem 1rem;
+    font-size: 0.9rem;
+    color: var(--btnColor);
+    background-color: var(--btnText);
+    border: 1px solid var(--btnBorder);
+}
+
+.projectbtn:hover:not(:disabled){
+    background-color: var(--btnHover);
+    transform: scale(1.05);
+}
+
+.projectbtnAlt:hover:not(:disabled){
+    color: var(--btnText);
+    background-color: var(--btnHover);
+    transform: scale(1.05);
+}
+
+.projectbtn:active:not(:disabled),
+.projectbtnAlt:active:not(:disabled){
+    color: var(--btnText);
+    background-color: var(--btnActive);
+    transform: scale(0.95);
+}
+
+.projectbtn:disabled,
+.projectbtnAlt:disabled{
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ---- toolbar ---- */
+
+.Projects_Toolbar{
     display: flex;
-    flex-direction: row;
-    justify-content: space-evenly;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.Projects_Title{
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.Projects_Status{
+    flex: 1;
+    margin: 0;
+    color: var(--success);
+}
+
+.Projects_Status:empty{
+    visibility: hidden;
+}
+
+/* ---- project list ---- */
+
+.ProjectTable{
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ProjectTable th{
+    padding: 0.6rem 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    color: var(--textSecond);
     border-bottom: 1px solid var(--border);
 }
 
-.ProjectList{
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: flex-start;
-    height: 90vh;
+.ProjectTable td{
+    padding: 0.75rem;
+    vertical-align: top;
+    border-bottom: 1px solid var(--secondSurface);
 }
 
+.ProjectTable tbody tr:hover{
+    background-color: var(--secondSurface);
+}
+
+.ProjectTable_Name{
+    width: 45%;
+}
+
+.ProjectLink{
+    font-weight: 600;
+    color: var(--textMain);
+    overflow-wrap: anywhere;
+}
+
+.ProjectLink:hover{
+    color: var(--btnColor);
+}
+
+.ProjectDesc{
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    color: var(--textSecond);
+    overflow-wrap: anywhere;
+}
+
+.Projects_Message{
+    margin: 1.5rem 0;
+    color: var(--textSecond);
+}
+
+.Badge{
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.Badge_owner,
+.Badge_public{
+    color: var(--btnText);
+    background-color: var(--btnColor);
+    border-color: var(--btnColor);
+}
+
+/* ---- Create Project dialog (the .Dialog / .Field rules are in common.css) ---- */
+
+/* The padding keeps focus outlines from being cut off by the scrolling area. */
+.Dialog_Body{
+    max-height: 65vh;
+    padding: 4px;
+}
+
+.Dialog input[type="text"],
+.Dialog input[type="date"],
+.Dialog textarea,
+.Dialog select{
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    color: var(--textMain);
+    background-color: var(--backColor);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.Dialog textarea{
+    resize: vertical;
+}
+
+.Dialog [aria-invalid="true"]{
+    border-color: var(--danger);
+}
+
+.Field_Row{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+}
+
+.Field_Row .Field{
+    flex: 1 1 10rem;
+}
+
+.Optional{
+    font-weight: 400;
+    color: var(--textSecond);
+}
+
+/* collaborator search */
+
+.Combo{
+    position: relative;
+}
+
+.Combo_List{
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    max-height: 14rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.25rem;
+    list-style: none;
+    background-color: var(--backColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 6px;
+}
+
+.Combo_Option{
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.Combo_Option:hover,
+.Combo_Option[aria-selected="true"]{
+    background-color: var(--secondSurface);
+    outline: 1px solid var(--btnColor);
+}
+
+.Combo_Empty{
+    padding: 0.4rem 0.5rem;
+    color: var(--textSecond);
+}
+
+.Avatar{
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.Avatar_Letter{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: var(--btnText);
+    background-color: var(--btnColor);
+}
+
+.Person{
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.Person_Name,
+.Person_Username{
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.Person_Username{
+    font-size: 0.85rem;
+    color: var(--textSecond);
+}
+
+/* collaborators picked so far */
+
+.CollabList{
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.CollabRow{
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.Dialog select.CollabRole{
+    width: auto;
+}
+
+/* ---- small screens: the list becomes stacked cards ---- */
+
+@media (max-width: 640px){
+    .Projects{
+        padding: 1rem;
+    }
+
+    .ProjectTable thead{
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .ProjectTable tr{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 0.75rem;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .ProjectTable td{
+        padding: 0;
+        border: 0;
+    }
+
+    .ProjectTable_Name{
+        flex-basis: 100%;
+    }
+
+    .CollabRow{
+        flex-wrap: wrap;
+    }
+}

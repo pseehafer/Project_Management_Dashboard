@@ -1,6 +1,8 @@
 package com.pmd.user;
 
 import java.sql.Timestamp;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.dao.DuplicateKeyException;
@@ -49,6 +51,28 @@ public class UserRepository {
                 .param("id", id)
                 .query(MAPPER)
                 .optional();
+    }
+
+    /**
+     * People whose username or name contains {@code text} (ignoring case), apart from one user
+     * (the person searching). Usernames that start with the text come first.
+     * {@code %} and {@code _} in the text are matched literally, not as wildcards.
+     */
+    public List<UserRecord> search(String text, int excludeUserId, int limit) {
+        String escaped = text.toLowerCase(Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return jdbc.sql(SELECT_USER + """
+                WHERE u.id <> :excludeUserId
+                  AND (LOWER(u.username) LIKE :contains ESCAPE '!' OR LOWER(u.name) LIKE :contains ESCAPE '!')
+                ORDER BY CASE WHEN LOWER(u.username) LIKE :prefix ESCAPE '!' THEN 0 ELSE 1 END, u.username
+                LIMIT :limit
+                """)
+                .param("excludeUserId", excludeUserId)
+                .param("contains", "%" + escaped + "%")
+                .param("prefix", escaped + "%")
+                .param("limit", limit)
+                .query(MAPPER)
+                .list();
     }
 
     /** @param email already lower-cased */

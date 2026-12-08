@@ -38,6 +38,18 @@ public final class AccountViews {
         }
     }
 
+    /**
+     * One match when searching for people to add to a project. Deliberately leaves out the email,
+     * so searching can't be used to collect other users' addresses.
+     */
+    public record UserSearchResult(int id, String name, String username, String avatarUrl) {
+
+        public static UserSearchResult of(UserRecord user) {
+            ProfileView profile = ProfileView.of(user);
+            return new UserSearchResult(profile.id(), profile.name(), profile.username(), profile.avatarUrl());
+        }
+    }
+
     /** Reply to sign-up and sign-in: a message to show (TC-01) and who is now signed in. */
     public record AuthResponse(String message, ProfileView user) {
     }
