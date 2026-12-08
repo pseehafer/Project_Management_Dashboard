@@ -30,12 +30,12 @@
     transition: background-color 0.2s, transform 0.2s;
 }
 
-.kanbanbtn:hover{
+.kanbanbtn:hover:not(:disabled){
     background-color: var(--btnHover);
     transform: scale(1.05);
 }
 
-.kanbanbtn:active{
+.kanbanbtn:active:not(:disabled){
     background-color: var(--btnActive);
     transform: scale(0.95);
 }
@@ -116,4 +116,51 @@
 
 .Placeholder{
     color: var(--textSecond);
+}
+
+.kanbanbtn:disabled{
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ---- "Task created successfully" next to the board title ---- */
+
+.Board_Status{
+    flex: 1;
+    margin: 0 1rem;
+    text-align: right;
+    color: var(--success);
+}
+
+.Board_Status:empty{
+    visibility: hidden;
+}
+
+/* ---- Add Task dialog (the .Dialog / .Field rules are in common.css) ---- */
+
+/* The padding keeps focus outlines from being cut off by the scrolling area. */
+.Dialog_Body{
+    max-height: 65vh;
+    padding: 4px;
+}
+
+.Dialog input[type="text"],
+.Dialog textarea{
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    color: var(--textMain);
+    background-color: var(--backColor);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.Dialog textarea{
+    resize: vertical;
+}
+
+.Dialog [aria-invalid="true"]{
+    border-color: var(--danger);
 }

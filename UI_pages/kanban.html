@@ -34,7 +34,9 @@
 
             <div class="Board_Header">
                 <h1 class="Board_Title">Project Name</h1>
-                <button class="kanbanbtn">+ Add Task</button>
+                <p class="Board_Status" id="BoardStatus" role="status"></p>
+                <!-- Hidden until we know the user can add tasks (owner or member). -->
+                <button type="button" class="kanbanbtn" id="AddTaskBtn" hidden>+ Add Task</button>
             </div>
 
             <p class="Placeholder" id="BoardMessage" role="alert" hidden></p>
@@ -77,6 +79,28 @@
                 <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>
             </div>
         </div>
+
+        <!-- Add Task (TC-04). Filled in by js/kanban.js. -->
+        <dialog class="Dialog" id="TaskDialog" aria-labelledby="TaskDialogTitle">
+            <form class="Dialog_Form" id="TaskForm" novalidate>
+                <h2 class="Dialog_Title" id="TaskDialogTitle">Add a task</h2>
+                <div class="Dialog_Body">
+                    <div class="Field">
+                        <label class="Field_Label" for="TaskName">Name</label>
+                        <input type="text" id="TaskName" name="name" maxlength="100" required autocomplete="off">
+                    </div>
+                    <div class="Field">
+                        <label class="Field_Label" for="TaskDescription">Description (optional)</label>
+                        <textarea id="TaskDescription" name="description" maxlength="1000" rows="3"></textarea>
+                    </div>
+                </div>
+                <p class="Dialog_Error" id="TaskError" role="alert" hidden></p>
+                <div class="Dialog_Actions">
+                    <button type="button" class="kanbanbtn" id="TaskCancel">Cancel</button>
+                    <button type="submit" class="kanbanbtn" id="TaskSubmit">Create</button>
+                </div>
+            </form>
+        </dialog>
 
         <script src="js/kanban.js" defer></script>
     </body>
