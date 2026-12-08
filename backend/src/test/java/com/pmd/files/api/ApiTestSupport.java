@@ -33,7 +33,7 @@ import com.pmd.files.storage.FileStorage;
 @Sql("/fixture.sql")
 abstract class ApiTestSupport {
 
-    static final int ALICE = 1; // owner of Alpha
+    static final int KADEN = 1; // owner of Alpha
     static final int BOB = 2;   // member of Alpha, owner of Beta
     static final int CARA = 3;  // viewer of Alpha
     static final int DAVE = 4;  // in no project
@@ -49,7 +49,7 @@ abstract class ApiTestSupport {
 
     static final int BOBS_TASK = 10;     // in_progress, assignee bob
     static final int TODO_TASK = 11;     // todo
-    static final int ALICES_TASK = 12;   // in_progress, assignee alice
+    static final int KADENS_TASK = 12;   // in_progress, assignee kaden
     static final int BETA_TASK = 20;     // other project
 
     @Autowired

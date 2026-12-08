@@ -62,7 +62,7 @@ class AuthApiTest {
     @Test
     void registerRejectsTakenEmailIgnoringCase() throws Exception {
         send(new MockHttpSession(), "/api/auth/register", """
-                {"name":"Another","username":"another","email":"ALICE@test.local","password":"password123"}""")
+                {"name":"Another","username":"another","email":"KADEN@test.local","password":"password123"}""")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("EMAIL_TAKEN"));
     }
@@ -70,7 +70,7 @@ class AuthApiTest {
     @Test
     void registerRejectsTakenUsernameIgnoringCase() throws Exception {
         send(new MockHttpSession(), "/api/auth/register", """
-                {"name":"Another","username":"Alice","email":"new@test.local","password":"password123"}""")
+                {"name":"Another","username":"Kaden","email":"new@test.local","password":"password123"}""")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("USERNAME_TAKEN"));
     }

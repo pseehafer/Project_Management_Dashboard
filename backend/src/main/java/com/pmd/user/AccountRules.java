@@ -40,7 +40,7 @@ public final class AccountRules {
         return username;
     }
 
-    /** Emails are compared and stored lower-case, so "Alice@UWEC.edu" signs in as "alice@uwec.edu". */
+    /** Emails are compared and stored lower-case, so "Kaden@UWEC.edu" signs in as "kaden@uwec.edu". */
     public static String email(String raw) {
         String email = raw == null ? "" : raw.strip().toLowerCase(Locale.ROOT);
         if (email.length() > 100 || !EMAIL.matcher(email).matches()) {

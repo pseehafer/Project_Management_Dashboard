@@ -23,16 +23,16 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void uploadThenListThenDownloadReturnsTheSameBytes() throws Exception {
-        as(ALICE, uploadTo(DOCS, file("report.pdf", "hello world")))
+        as(KADEN, uploadTo(DOCS, file("report.pdf", "hello world")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.messages[0]").value("File Uploaded to /Alpha/Docs/report.pdf"))
                 .andExpect(jsonPath("$.files[0].name").value("report.pdf"))
                 .andExpect(jsonPath("$.files[0].folderPath").value("/Alpha/Docs"))
                 .andExpect(jsonPath("$.files[0].sizeBytes").value(11))
-                .andExpect(jsonPath("$.files[0].uploadedBy").value("alice"))
+                .andExpect(jsonPath("$.files[0].uploadedBy").value("kaden"))
                 .andExpect(jsonPath("$.files[0].canEdit").value(true));
 
-        int id = idOf(as(ALICE, get("/api/folders/{id}", DOCS))
+        int id = idOf(as(KADEN, get("/api/folders/{id}", DOCS))
                 .andExpect(jsonPath("$.files[*].name", contains("report.pdf"))), "$.files[0].id");
 
         // Another member can get it too (TC-05: shared with collaborators).
@@ -55,37 +55,37 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void browserFakePathIsStrippedFromUploadName() throws Exception {
-        as(ALICE, uploadTo(DOCS, file("C:\\fakepath\\notes.txt", "x")))
+        as(KADEN, uploadTo(DOCS, file("C:\\fakepath\\notes.txt", "x")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.files[0].name").value("notes.txt"));
     }
 
     @Test
     void unsupportedTypeIsRejectedAndNothingIsSaved() throws Exception {
-        as(ALICE, uploadTo(DOCS, file("ok.txt", "fine"), file("setup.exe", "MZ")))
+        as(KADEN, uploadTo(DOCS, file("ok.txt", "fine"), file("setup.exe", "MZ")))
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(jsonPath("$.error").value("UNSUPPORTED_TYPE"))
                 .andExpect(jsonPath("$.message").value("Non supported file type: setup.exe"));
 
-        as(ALICE, get("/api/folders/{id}", DOCS)).andExpect(jsonPath("$.files", hasSize(0)));
+        as(KADEN, get("/api/folders/{id}", DOCS)).andExpect(jsonPath("$.files", hasSize(0)));
     }
 
     @Test
     void fileOverTheSizeLimitIsRejected() throws Exception {
         byte[] justOverOneMb = new byte[1024 * 1024 + 1]; // test profile limit is 1MB
-        as(ALICE, uploadTo(DOCS, new MockMultipartFile("files", "big.pdf", "application/pdf", justOverOneMb)))
+        as(KADEN, uploadTo(DOCS, new MockMultipartFile("files", "big.pdf", "application/pdf", justOverOneMb)))
                 .andExpect(status().is(413))
                 .andExpect(jsonPath("$.error").value("FILE_TOO_LARGE"));
     }
 
     @Test
     void uploadWithoutFilesIsABadRequest() throws Exception {
-        as(ALICE, multipart("/api/folders/{id}/files", DOCS)).andExpect(status().isBadRequest());
+        as(KADEN, multipart("/api/folders/{id}/files", DOCS)).andExpect(status().isBadRequest());
     }
 
     @Test
     void duplicateUploadsAreAutoRenamed() throws Exception {
-        upload(ALICE, DOCS, "report.pdf", "v1");
+        upload(KADEN, DOCS, "report.pdf", "v1");
         as(BOB, uploadTo(DOCS, file("report.pdf", "v2")))
                 .andExpect(jsonPath("$.files[0].name").value("report (1).pdf"))
                 .andExpect(jsonPath("$.messages[0]").value("File Uploaded to /Alpha/Docs/report (1).pdf"));
@@ -95,8 +95,8 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void uploadIsAutoRenamedWhenAFolderHasTheSameName() throws Exception {
-        asJson(ALICE, post("/api/folders"), "{\"parentId\": 101, \"name\": \"data.csv\"}").andExpect(status().isCreated());
-        as(ALICE, uploadTo(DOCS, file("data.csv", "a,b")))
+        asJson(KADEN, post("/api/folders"), "{\"parentId\": 101, \"name\": \"data.csv\"}").andExpect(status().isCreated());
+        as(KADEN, uploadTo(DOCS, file("data.csv", "a,b")))
                 .andExpect(jsonPath("$.files[0].name").value("data (1).csv"));
     }
 
@@ -108,7 +108,7 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void viewerCanReadAndDownload() throws Exception {
-        int id = upload(ALICE, DOCS, "a.txt", "readable");
+        int id = upload(KADEN, DOCS, "a.txt", "readable");
         as(CARA, get("/api/files/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canEdit").value(false))
@@ -121,7 +121,7 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void renameFile() throws Exception {
-        int id = upload(ALICE, DOCS, "draft.pdf", "x");
+        int id = upload(KADEN, DOCS, "draft.pdf", "x");
         asJson(BOB, patch("/api/files/{id}", id), "{\"name\": \"final.pdf\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("final.pdf"))
@@ -130,36 +130,36 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void renameToATakenNameIsRejected() throws Exception {
-        upload(ALICE, DOCS, "a.txt", "x");
-        int b = upload(ALICE, DOCS, "b.txt", "y");
-        asJson(ALICE, patch("/api/files/{id}", b), "{\"name\": \"A.TXT\"}")
+        upload(KADEN, DOCS, "a.txt", "x");
+        int b = upload(KADEN, DOCS, "b.txt", "y");
+        asJson(KADEN, patch("/api/files/{id}", b), "{\"name\": \"A.TXT\"}")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("NAME_TAKEN"));
-        asJson(ALICE, patch("/api/files/{id}", b), "{\"name\": \"Specs\"}")
+        asJson(KADEN, patch("/api/files/{id}", b), "{\"name\": \"Specs\"}")
                 .andExpect(status().isUnsupportedMediaType()); // also not an allowed type
     }
 
     @Test
     void renameCanOnlyChangeCase() throws Exception {
-        int id = upload(ALICE, DOCS, "readme.md", "x");
-        asJson(ALICE, patch("/api/files/{id}", id), "{\"name\": \"README.md\"}")
+        int id = upload(KADEN, DOCS, "readme.md", "x");
+        asJson(KADEN, patch("/api/files/{id}", id), "{\"name\": \"README.md\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("README.md"));
     }
 
     @Test
     void renameToADisallowedTypeIsRejected() throws Exception {
-        int id = upload(ALICE, DOCS, "script.txt", "x");
-        asJson(ALICE, patch("/api/files/{id}", id), "{\"name\": \"script.exe\"}")
+        int id = upload(KADEN, DOCS, "script.txt", "x");
+        asJson(KADEN, patch("/api/files/{id}", id), "{\"name\": \"script.exe\"}")
                 .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
     void moveFileAutoRenamesOnClash() throws Exception {
-        int a = upload(ALICE, DOCS, "a.txt", "from docs");
-        upload(ALICE, SPECS, "a.txt", "already in specs");
+        int a = upload(KADEN, DOCS, "a.txt", "from docs");
+        upload(KADEN, SPECS, "a.txt", "already in specs");
 
-        asJson(ALICE, patch("/api/files/{id}", a), "{\"folderId\": 102}")
+        asJson(KADEN, patch("/api/files/{id}", a), "{\"folderId\": 102}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("a (1).txt"))
                 .andExpect(jsonPath("$.folderId").value(SPECS))
@@ -176,7 +176,7 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void viewerCannotRenameOrDelete() throws Exception {
-        int id = upload(ALICE, DOCS, "a.txt", "x");
+        int id = upload(KADEN, DOCS, "a.txt", "x");
         asJson(CARA, patch("/api/files/{id}", id), "{\"name\": \"b.txt\"}").andExpect(status().isForbidden());
         as(CARA, delete("/api/files/{id}", id)).andExpect(status().isForbidden());
     }
@@ -185,7 +185,7 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void deleteFileRemovesRowAndStoredBytes() throws Exception {
-        int id = upload(ALICE, DOCS, "a.txt", "x");
+        int id = upload(KADEN, DOCS, "a.txt", "x");
         String key = storageKeyOf(id);
         assertThat(storage.exists(ALPHA, key)).isTrue();
 
@@ -199,7 +199,7 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void copyNextToTheOriginalGetsANewName() throws Exception {
-        int original = upload(ALICE, DOCS, "report.pdf", "content");
+        int original = upload(KADEN, DOCS, "report.pdf", "content");
         int copy = idOf(as(BOB, post("/api/files/{id}/copy", original))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("report (1).pdf"))
@@ -207,15 +207,15 @@ class FileApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$.uploadedBy").value("bob")), "$.id");
 
         // The copy has its own bytes: deleting the original doesn't affect it.
-        as(ALICE, delete("/api/files/{id}", original)).andExpect(status().isNoContent());
+        as(KADEN, delete("/api/files/{id}", original)).andExpect(status().isNoContent());
         as(BOB, get("/api/files/{id}/content", copy)).andExpect(content().string("content"));
         as(BOB, get("/api/files/{id}", copy)).andExpect(jsonPath("$.copiedFromId").isEmpty());
     }
 
     @Test
     void copyIntoAnotherFolder() throws Exception {
-        int original = upload(ALICE, DOCS, "report.pdf", "content");
-        asJson(ALICE, post("/api/files/{id}/copy", original), "{\"folderId\": 102}")
+        int original = upload(KADEN, DOCS, "report.pdf", "content");
+        asJson(KADEN, post("/api/files/{id}/copy", original), "{\"folderId\": 102}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("report.pdf"))
                 .andExpect(jsonPath("$.folderPath").value("/Alpha/Docs/Specs"));
@@ -223,7 +223,7 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void copyRulesForViewersAndOtherProjects() throws Exception {
-        int original = upload(ALICE, DOCS, "report.pdf", "content");
+        int original = upload(KADEN, DOCS, "report.pdf", "content");
         as(CARA, post("/api/files/{id}/copy", original)).andExpect(status().isForbidden());
         asJson(BOB, post("/api/files/{id}/copy", original), "{\"folderId\": 200}")
                 .andExpect(status().isConflict())
@@ -232,7 +232,7 @@ class FileApiTest extends ApiTestSupport {
 
     @Test
     void unknownFileIs404() throws Exception {
-        as(ALICE, get("/api/files/{id}", 9999)).andExpect(status().isNotFound());
-        as(ALICE, delete("/api/files/{id}", 9999)).andExpect(status().isNotFound());
+        as(KADEN, get("/api/files/{id}", 9999)).andExpect(status().isNotFound());
+        as(KADEN, delete("/api/files/{id}", 9999)).andExpect(status().isNotFound());
     }
 }

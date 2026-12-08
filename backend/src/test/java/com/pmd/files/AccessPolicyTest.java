@@ -103,6 +103,6 @@ class AccessPolicyTest {
     private static FileRecord file(TaskInfo task) {
         LocalDateTime now = LocalDateTime.now();
         return new FileRecord(1, 1, 101, "a.txt", "00000000-0000-0000-0000-000000000000", "text/plain", 1,
-                null, ME, "alice", now, now, task);
+                null, ME, "kaden", now, now, task);
     }
 }

@@ -31,7 +31,7 @@ class TreeBuilderTest {
             file(12, 3, "b.txt", 5));
 
     static FileRecord file(int id, int folderId, String name, long size) {
-        return new FileRecord(id, 7, folderId, name, "key-" + id, "text/plain", size, null, 1, "alice", NOW, NOW, null);
+        return new FileRecord(id, 7, folderId, name, "key-" + id, "text/plain", size, null, 1, "kaden", NOW, NOW, null);
     }
 
     @Test
