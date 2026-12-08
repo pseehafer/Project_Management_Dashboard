@@ -3,15 +3,34 @@ package com.pmd.task;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
-/**
- * Read-only access to tasks. Creating / claiming / moving tasks belongs to the task API
- * (partner's work); the filesystem only needs to read status and assignee.
- */
+/** SQL for the task table: reading cards for the board and the filesystem, and creating tasks. */
 @Repository
 public class TaskRepository {
+
+    /** One Kanban card. Add a WHERE clause. */
+    private static final String SELECT_SUMMARY = """
+            SELECT t.id, t.name, t.description, t.status, t.position, t.assignee_id,
+                   u.username AS assignee_username,
+                   (SELECT COUNT(*) FROM project_file f WHERE f.task_id = t.id) AS file_count
+            FROM task t
+            LEFT JOIN user u ON u.id = t.assignee_id
+            """;
+
+    private static final RowMapper<TaskSummary> SUMMARY_MAPPER = (rs, row) -> new TaskSummary(
+            rs.getInt("id"),
+            rs.getString("name"),
+            rs.getString("description"),
+            rs.getString("status"),
+            rs.getInt("position"),
+            rs.getObject("assignee_id", Integer.class),
+            rs.getString("assignee_username"),
+            rs.getInt("file_count"));
 
     private final JdbcClient jdbc;
 
@@ -39,12 +58,7 @@ public class TaskRepository {
 
     /** Every card on the board, column by column (To Do, In Progress, Review, Done), then by position. */
     public List<TaskSummary> findByProject(int projectId) {
-        return jdbc.sql("""
-                SELECT t.id, t.name, t.description, t.status, t.position, t.assignee_id,
-                       u.username AS assignee_username,
-                       (SELECT COUNT(*) FROM project_file f WHERE f.task_id = t.id) AS file_count
-                FROM task t
-                LEFT JOIN user u ON u.id = t.assignee_id
+        return jdbc.sql(SELECT_SUMMARY + """
                 WHERE t.project_id = :projectId
                 ORDER BY CASE t.status
                            WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'review' THEN 2 ELSE 3
@@ -52,15 +66,42 @@ public class TaskRepository {
                          t.position, t.id
                 """)
                 .param("projectId", projectId)
-                .query((rs, row) -> new TaskSummary(
-                        rs.getInt("id"),
-                        rs.getString("name"),
-                        rs.getString("description"),
-                        rs.getString("status"),
-                        rs.getInt("position"),
-                        rs.getObject("assignee_id", Integer.class),
-                        rs.getString("assignee_username"),
-                        rs.getInt("file_count")))
+                .query(SUMMARY_MAPPER)
                 .list();
+    }
+
+    /** One card, as {@link #findByProject} shows it. */
+    public Optional<TaskSummary> findSummary(int taskId) {
+        return jdbc.sql(SELECT_SUMMARY + "WHERE t.id = :taskId")
+                .param("taskId", taskId)
+                .query(SUMMARY_MAPPER)
+                .optional();
+    }
+
+    /** Where a new To Do card goes: after the last one, or 0 if the column is empty. */
+    public int nextTodoPosition(int projectId) {
+        return jdbc.sql("""
+                SELECT COALESCE(MAX(position) + 1, 0) FROM task
+                WHERE project_id = :projectId AND status = 'todo'
+                """)
+                .param("projectId", projectId)
+                .query(Integer.class)
+                .single();
+    }
+
+    /** Adds an unassigned To Do task. @return the new task's id */
+    public int insert(int projectId, String name, String description, int position, int createdBy) {
+        KeyHolder key = new GeneratedKeyHolder();
+        jdbc.sql("""
+                INSERT INTO task (project_id, name, description, status, position, assignee_id, created_by)
+                VALUES (:projectId, :name, :description, 'todo', :position, NULL, :createdBy)
+                """)
+                .param("projectId", projectId)
+                .param("name", name)
+                .param("description", description)
+                .param("position", position)
+                .param("createdBy", createdBy)
+                .update(key, "id");
+        return key.getKey().intValue();
     }
 }
