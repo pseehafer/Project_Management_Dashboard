@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Reads and writes {@code user}. Emails are stored lower-case (see {@link AccountRules#email}),
- * and username checks ignore case, so "Alice" and "alice" can't both exist.
+ * and username checks ignore case, so "Kaden" and "kaden" can't both exist.
  */
 @Repository
 public class UserRepository {

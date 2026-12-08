@@ -1,13 +1,13 @@
 -- Test data, reloaded before every API test (see ApiTestSupport).
 --
--- Users:    1 alice, 2 bob, 3 cara, 4 dave (not in any project)
--- Projects: 1 Alpha (alice owner, bob member, cara viewer)
+-- Users:    1 kaden, 2 bob, 3 cara, 4 dave (not in any project)
+-- Projects: 1 Alpha (kaden owner, bob member, cara viewer)
 --           2 Beta  (bob owner)
---           3 Gamma (alice owner, no folders yet: root is created on first use)
+--           3 Gamma (kaden owner, no folders yet: root is created on first use)
 -- Tasks:    10 "Design database"  Alpha, in_progress, bob   <- its files are read-only for others
 --           11 "Write report"     Alpha, todo
---           12 "Login page"       Alpha, in_progress, alice
---           13 "Mockups"          Alpha, review, alice
+--           12 "Login page"       Alpha, in_progress, kaden
+--           13 "Mockups"          Alpha, review, kaden
 --           20 "Beta task"        Beta,  todo
 -- Folders:  100 Alpha (root) / 101 Docs / 102 Specs        200 Beta (root)
 
@@ -27,7 +27,7 @@ TRUNCATE TABLE company RESTART IDENTITY;
 SET REFERENTIAL_INTEGRITY TRUE;
 
 INSERT INTO user (id, name, username, email, password_hash) VALUES
-    (1, 'Alice Owner',   'alice', 'alice@test.local', 'not-a-real-hash'),
+    (1, 'Kaden Sheikh',  'kaden', 'kaden@test.local', 'not-a-real-hash'),
     (2, 'Bob Member',    'bob',   'bob@test.local',   'not-a-real-hash'),
     (3, 'Cara Viewer',   'cara',  'cara@test.local',  'not-a-real-hash'),
     (4, 'Dave Outsider', 'dave',  'dave@test.local',  'not-a-real-hash');

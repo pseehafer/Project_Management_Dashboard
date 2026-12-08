@@ -17,6 +17,10 @@
 	<properties>
 		<java.version>21</java.version>
 		<jacoco.version>0.8.16</jacoco.version>
+		<!-- Quality gates (see CLAUDE.md): coverage floor, architecture rules, formatting -->
+		<jacoco.minimum>0.80</jacoco.minimum>
+		<archunit.version>1.4.1</archunit.version>
+		<spotless.version>2.44.4</spotless.version>
 	</properties>
 
 	<dependencies>
@@ -82,6 +86,13 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Architecture rules: src/test/java/com/pmd/architecture/ArchitectureTest.java -->
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit</artifactId>
+			<version>${archunit.version}</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -108,6 +119,60 @@
 						<phase>verify</phase>
 						<goals>
 							<goal>report</goal>
+						</goals>
+					</execution>
+					<!-- Gate: `mvnw verify` fails if line or branch coverage drops below ${jacoco.minimum} -->
+					<execution>
+						<id>check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>${jacoco.minimum}</minimum>
+										</limit>
+										<limit>
+											<counter>BRANCH</counter>
+											<value>COVEREDRATIO</value>
+											<minimum>${jacoco.minimum}</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+			<!-- Formatting gate. ratchetFrom: only files changed vs origin/main are checked and
+			     fixed, so untouched code is never reformatted. Matches the existing style
+			     (import groups static / java / org / com / jakarta). Fix with `mvnw spotless:apply`. -->
+			<plugin>
+				<groupId>com.diffplug.spotless</groupId>
+				<artifactId>spotless-maven-plugin</artifactId>
+				<version>${spotless.version}</version>
+				<configuration>
+					<ratchetFrom>origin/main</ratchetFrom>
+					<java>
+						<importOrder>
+							<order>\#,java|javax,org,com,jakarta,</order>
+						</importOrder>
+						<removeUnusedImports/>
+						<trimTrailingWhitespace/>
+						<endWithNewline/>
+					</java>
+				</configuration>
+				<executions>
+					<execution>
+						<goals>
+							<goal>check</goal>
 						</goals>
 					</execution>
 				</executions>

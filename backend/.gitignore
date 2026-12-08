@@ -34,3 +34,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Claude Code (local only) ###
+.claude/settings.local.json
+.claude/.tdd-guard-off
+.claude/hooks/__pycache__/

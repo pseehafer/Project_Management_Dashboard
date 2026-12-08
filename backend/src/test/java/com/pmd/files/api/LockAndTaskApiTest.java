@@ -26,31 +26,31 @@ class LockAndTaskApiTest extends ApiTestSupport {
     void fileOfSomeoneElsesInProgressTaskIsReadOnly() throws Exception {
         int id = upload(BOB, DOCS, "schema.sql", "CREATE TABLE x (id INT);", BOBS_TASK);
 
-        as(ALICE, get("/api/files/{id}", id))
+        as(KADEN, get("/api/files/{id}", id))
                 .andExpect(jsonPath("$.locked").value(true))
                 .andExpect(jsonPath("$.lockedBy").value("bob"))
                 .andExpect(jsonPath("$.canEdit").value(false))
                 .andExpect(jsonPath("$.task.name").value("Design database"))
                 .andExpect(jsonPath("$.task.status").value("in_progress"));
 
-        asJson(ALICE, patch("/api/files/{id}", id), "{\"name\": \"mine.sql\"}")
+        asJson(KADEN, patch("/api/files/{id}", id), "{\"name\": \"mine.sql\"}")
                 .andExpect(status().isLocked())
                 .andExpect(jsonPath("$.error").value("FILE_LOCKED"))
                 .andExpect(jsonPath("$.message").value("Read-only: bob is working on \"Design database\""));
-        asJson(ALICE, patch("/api/files/{id}", id), "{\"folderId\": 102}").andExpect(status().isLocked());
-        as(ALICE, delete("/api/files/{id}", id)).andExpect(status().isLocked());
-        as(ALICE, delete("/api/files/{id}/task", id)).andExpect(status().isLocked());
-        asJson(ALICE, put("/api/files/{id}/task", id), "{\"taskId\": 11}").andExpect(status().isLocked());
+        asJson(KADEN, patch("/api/files/{id}", id), "{\"folderId\": 102}").andExpect(status().isLocked());
+        as(KADEN, delete("/api/files/{id}", id)).andExpect(status().isLocked());
+        as(KADEN, delete("/api/files/{id}/task", id)).andExpect(status().isLocked());
+        asJson(KADEN, put("/api/files/{id}/task", id), "{\"taskId\": 11}").andExpect(status().isLocked());
     }
 
     @Test
     void lockedFileCanStillBeDownloadedAndCopied() throws Exception {
         int id = upload(BOB, DOCS, "schema.sql", "CREATE TABLE x (id INT);", BOBS_TASK);
 
-        as(ALICE, get("/api/files/{id}/content", id)).andExpect(content().string("CREATE TABLE x (id INT);"));
+        as(KADEN, get("/api/files/{id}/content", id)).andExpect(content().string("CREATE TABLE x (id INT);"));
 
-        // "Make my copy": the copy is alice's, not attached to bob's task, so she can edit it.
-        as(ALICE, post("/api/files/{id}/copy", id))
+        // "Make my copy": the copy is kaden's, not attached to bob's task, so kaden can edit it.
+        as(KADEN, post("/api/files/{id}/copy", id))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("schema (1).sql"))
                 .andExpect(jsonPath("$.copiedFromId").value(id))
@@ -76,15 +76,15 @@ class LockAndTaskApiTest extends ApiTestSupport {
         int id = upload(BOB, DOCS, "schema.sql", "x", BOBS_TASK);
         jdbc.sql("UPDATE task SET status = 'review' WHERE id = :id").param("id", BOBS_TASK).update();
 
-        as(ALICE, get("/api/files/{id}", id)).andExpect(jsonPath("$.locked").value(false));
-        asJson(ALICE, patch("/api/files/{id}", id), "{\"name\": \"reviewed.sql\"}").andExpect(status().isOk());
+        as(KADEN, get("/api/files/{id}", id)).andExpect(jsonPath("$.locked").value(false));
+        asJson(KADEN, patch("/api/files/{id}", id), "{\"name\": \"reviewed.sql\"}").andExpect(status().isOk());
     }
 
     @Test
     void folderWithALockedFileInsideCannotBeDeletedByOthers() throws Exception {
         upload(BOB, SPECS, "schema.sql", "x", BOBS_TASK);
 
-        as(ALICE, delete("/api/folders/{id}", DOCS))
+        as(KADEN, delete("/api/folders/{id}", DOCS))
                 .andExpect(status().isLocked())
                 .andExpect(jsonPath("$.message").value(
                         "Can't delete this folder: \"schema.sql\" is read-only while bob is working on \"Design database\""));
@@ -96,24 +96,24 @@ class LockAndTaskApiTest extends ApiTestSupport {
 
     @Test
     void cannotAttachFilesToATaskSomeoneElseIsWorkingOn() throws Exception {
-        as(ALICE, uploadTo(DOCS, file("a.txt", "x")).param("taskId", String.valueOf(BOBS_TASK)))
+        as(KADEN, uploadTo(DOCS, file("a.txt", "x")).param("taskId", String.valueOf(BOBS_TASK)))
                 .andExpect(status().isLocked());
 
-        int id = upload(ALICE, DOCS, "a.txt", "x");
-        asJson(ALICE, put("/api/files/{id}/task", id), "{\"taskId\": 10}").andExpect(status().isLocked());
+        int id = upload(KADEN, DOCS, "a.txt", "x");
+        asJson(KADEN, put("/api/files/{id}/task", id), "{\"taskId\": 10}").andExpect(status().isLocked());
     }
 
     @Test
     void attachToOwnOrUnclaimedTaskThenDetach() throws Exception {
-        upload(ALICE, DOCS, "login.html", "<form>", ALICES_TASK);
+        upload(KADEN, DOCS, "login.html", "<form>", KADENS_TASK);
 
-        int id = upload(ALICE, DOCS, "notes.md", "x");
-        asJson(ALICE, put("/api/files/{id}/task", id), "{\"taskId\": 11}")
+        int id = upload(KADEN, DOCS, "notes.md", "x");
+        asJson(KADEN, put("/api/files/{id}/task", id), "{\"taskId\": 11}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.task.id").value(TODO_TASK))
                 .andExpect(jsonPath("$.task.status").value("todo"));
 
-        as(ALICE, delete("/api/files/{id}/task", id))
+        as(KADEN, delete("/api/files/{id}/task", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.task").isEmpty());
 
@@ -134,9 +134,9 @@ class LockAndTaskApiTest extends ApiTestSupport {
     @Test
     void copyCanBeAttachedToTheTaskYouPickedUp() throws Exception {
         int original = upload(BOB, DOCS, "schema.sql", "x", BOBS_TASK);
-        asJson(ALICE, post("/api/files/{id}/copy", original), "{\"taskId\": 12}")
+        asJson(KADEN, post("/api/files/{id}/copy", original), "{\"taskId\": 12}")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.task.id").value(ALICES_TASK));
+                .andExpect(jsonPath("$.task.id").value(KADENS_TASK));
     }
 
     // ---------------------------------------------------------------- task endpoints
@@ -153,9 +153,9 @@ class LockAndTaskApiTest extends ApiTestSupport {
                 .andExpect(jsonPath("$[1].folderPath").value("/Alpha/Docs/Specs"))
                 .andExpect(jsonPath("$[0].locked").value(true));
 
-        as(ALICE, get("/api/tasks/{id}/files", TODO_TASK)).andExpect(jsonPath("$", hasSize(0)));
+        as(KADEN, get("/api/tasks/{id}/files", TODO_TASK)).andExpect(jsonPath("$", hasSize(0)));
         as(DAVE, get("/api/tasks/{id}/files", BOBS_TASK)).andExpect(status().isNotFound());
-        as(ALICE, get("/api/tasks/{id}/files", 9999)).andExpect(status().isNotFound());
+        as(KADEN, get("/api/tasks/{id}/files", 9999)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -164,7 +164,7 @@ class LockAndTaskApiTest extends ApiTestSupport {
 
         as(CARA, get("/api/projects/{id}/tasks", ALPHA))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", contains(TODO_TASK, BOBS_TASK, ALICES_TASK, 13)))
+                .andExpect(jsonPath("$[*].id", contains(TODO_TASK, BOBS_TASK, KADENS_TASK, 13)))
                 .andExpect(jsonPath("$[1].status").value("in_progress"))
                 .andExpect(jsonPath("$[1].assignee").value("bob"))
                 .andExpect(jsonPath("$[1].fileCount").value(1))

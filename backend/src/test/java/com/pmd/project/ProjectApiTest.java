@@ -21,17 +21,14 @@ import org.springframework.test.web.servlet.request.AbstractMockHttpServletReque
 import com.jayway.jsonpath.JsonPath;
 import com.pmd.auth.SessionCurrentUserProvider;
 
-/**
- * TC-02 (create a project) and TC-03 (add collaborators), plus the user search the form uses.
- * Data comes from fixture.sql: 1 alice, 2 bob, 3 cara, 4 dave (in no project).
- */
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Sql("/fixture.sql")
 class ProjectApiTest {
 
-    static final int ALICE = 1;
+    static final int KADEN = 1;
     static final int BOB = 2;
     static final int CARA = 3;
     static final int DAVE = 4;
@@ -73,7 +70,7 @@ class ProjectApiTest {
 
     @Test
     void createSavesDescriptionVisibilityAndDueDate() throws Exception {
-        create(ALICE, """
+        create(KADEN, """
                 {"name":"Capstone","description":"  Final project  ","visibility":"Public","dueDate":"2026-12-18"}""")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.project.description").value("Final project"))
@@ -83,7 +80,7 @@ class ProjectApiTest {
 
     @Test
     void collaboratorsGetTheRoleChosenForThem() throws Exception {
-        String body = create(ALICE, """
+        String body = create(KADEN, """
                 {"name":"Team project","collaborators":[
                     {"userId":2,"role":"editor"},
                     {"userId":3,"role":"viewer"}]}""")
@@ -114,14 +111,14 @@ class ProjectApiTest {
 
     @Test
     void roleDefaultsToEditorAndAListedTwiceUserIsAddedOnce() throws Exception {
-        String body = create(ALICE, """
+        String body = create(KADEN, """
                 {"name":"Dupes","collaborators":[{"userId":2},{"userId":2,"role":"viewer"}]}""")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.project.memberCount").value(2))
                 .andReturn().getResponse().getContentAsString();
         assertThat(roleOf(JsonPath.read(body, "$.project.id"), BOB)).isEqualTo("viewer"); // last entry wins
 
-        body = create(ALICE, """
+        body = create(KADEN, """
                 {"name":"Default role","collaborators":[{"userId":2}]}""")
                 .andReturn().getResponse().getContentAsString();
         assertThat(roleOf(JsonPath.read(body, "$.project.id"), BOB)).isEqualTo("member");
@@ -138,7 +135,7 @@ class ProjectApiTest {
         expectBadRequest("{\"name\":\"P\",\"collaborators\":[{\"userId\":9999}]}", "COLLABORATOR_NOT_FOUND");
         expectBadRequest("{\"name\":\"P\",\"collaborators\":[{\"role\":\"viewer\"}]}", "COLLABORATOR_NOT_FOUND");
         expectBadRequest("{\"name\":\"P\",\"collaborators\":[{\"userId\":1}]}", "INVALID_COLLABORATOR");
-        json(ALICE, post("/api/projects"), "not json").andExpect(status().isBadRequest());
+        json(KADEN, post("/api/projects"), "not json").andExpect(status().isBadRequest());
 
         assertThat(jdbc.sql("SELECT COUNT(*) FROM project").query(Integer.class).single()).isEqualTo(3);
     }
@@ -153,7 +150,7 @@ class ProjectApiTest {
 
     @Test
     void anOwnerCantReuseANameButSomeoneElseCan() throws Exception {
-        create(ALICE, "{\"name\":\"alpha\"}") // fixture: alice already owns "Alpha"
+        create(KADEN, "{\"name\":\"alpha\"}") // fixture: kaden already owns "Alpha"
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("PROJECT_NAME_TAKEN"))
                 .andExpect(jsonPath("$.message").value("You already have a project named \"alpha\""));
@@ -177,7 +174,7 @@ class ProjectApiTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name").value("Alpha"))
                 .andExpect(jsonPath("$[0].role").value("viewer"))
-                .andExpect(jsonPath("$[0].ownerUsername").value("alice"))
+                .andExpect(jsonPath("$[0].ownerUsername").value("kaden"))
                 .andExpect(jsonPath("$[0].memberCount").value(3))
                 .andExpect(jsonPath("$[0].rootFolderId").value(100));
 
@@ -192,7 +189,7 @@ class ProjectApiTest {
 
     @Test
     void searchFindsPeopleByUsernameOrNameButNeverShowsEmails() throws Exception {
-        as(ALICE, get("/api/users/search").param("q", "BO"))
+        as(KADEN, get("/api/users/search").param("q", "BO"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(BOB))
@@ -200,27 +197,27 @@ class ProjectApiTest {
                 .andExpect(jsonPath("$[0].name").value("Bob Member"))
                 .andExpect(jsonPath("$[0].email").doesNotExist());
 
-        as(ALICE, get("/api/users/search").param("q", "viewer")) // part of cara's name
+        as(KADEN, get("/api/users/search").param("q", "viewer")) // part of cara's name
                 .andExpect(jsonPath("$[0].username").value("cara"));
-        as(ALICE, get("/api/users/search").param("q", "@dave"))
+        as(KADEN, get("/api/users/search").param("q", "@dave"))
                 .andExpect(jsonPath("$[0].username").value("dave"));
     }
 
     @Test
     void searchLeavesOutTheSearcherAndShortOrWildcardQueries() throws Exception {
-        as(ALICE, get("/api/users/search").param("q", "alice")).andExpect(jsonPath("$.length()").value(0));
-        as(BOB, get("/api/users/search").param("q", "alice")).andExpect(jsonPath("$.length()").value(1));
-        as(ALICE, get("/api/users/search").param("q", "b")).andExpect(jsonPath("$.length()").value(0));
-        as(ALICE, get("/api/users/search")).andExpect(jsonPath("$.length()").value(0));
-        as(ALICE, get("/api/users/search").param("q", "%%")).andExpect(jsonPath("$.length()").value(0));
-        as(ALICE, get("/api/users/search").param("q", "__")).andExpect(jsonPath("$.length()").value(0));
-        as(ALICE, get("/api/users/search").param("q", "test.local")).andExpect(jsonPath("$.length()").value(0));
+        as(KADEN, get("/api/users/search").param("q", "kaden")).andExpect(jsonPath("$.length()").value(0));
+        as(BOB, get("/api/users/search").param("q", "kaden")).andExpect(jsonPath("$.length()").value(1));
+        as(KADEN, get("/api/users/search").param("q", "b")).andExpect(jsonPath("$.length()").value(0));
+        as(KADEN, get("/api/users/search")).andExpect(jsonPath("$.length()").value(0));
+        as(KADEN, get("/api/users/search").param("q", "%%")).andExpect(jsonPath("$.length()").value(0));
+        as(KADEN, get("/api/users/search").param("q", "__")).andExpect(jsonPath("$.length()").value(0));
+        as(KADEN, get("/api/users/search").param("q", "test.local")).andExpect(jsonPath("$.length()").value(0));
     }
 
     // ---------------------------------------------------------------- helpers
 
     private void expectBadRequest(String json, String code) throws Exception {
-        create(ALICE, json)
+        create(KADEN, json)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value(code))
                 .andExpect(jsonPath("$.message").isNotEmpty());

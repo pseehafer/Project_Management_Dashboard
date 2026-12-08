@@ -29,7 +29,7 @@ class ExportApiTest extends ApiTestSupport {
 
     @Test
     void exportingAnEmptyProjectSaysSo() throws Exception {
-        as(ALICE, get("/api/projects/{id}/export", ALPHA))
+        as(KADEN, get("/api/projects/{id}/export", ALPHA))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("PROJECT_EMPTY"))
                 .andExpect(jsonPath("$.message").value("Project has no files"));
@@ -37,9 +37,9 @@ class ExportApiTest extends ApiTestSupport {
 
     @Test
     void projectExportKeepsTheFolderStructure() throws Exception {
-        upload(ALICE, DOCS, "a.txt", "A");
-        upload(ALICE, SPECS, "b.txt", "BB");
-        upload(ALICE, ALPHA_ROOT, "readme.md", "top");
+        upload(KADEN, DOCS, "a.txt", "A");
+        upload(KADEN, SPECS, "b.txt", "BB");
+        upload(KADEN, ALPHA_ROOT, "readme.md", "top");
 
         byte[] zip = as(CARA, get("/api/projects/{id}/export", ALPHA)) // viewers may export too
                 .andExpect(status().isOk())
@@ -59,10 +59,10 @@ class ExportApiTest extends ApiTestSupport {
 
     @Test
     void folderZipContainsOnlyThatFolder() throws Exception {
-        upload(ALICE, DOCS, "a.txt", "A");
-        upload(ALICE, SPECS, "b.txt", "B");
+        upload(KADEN, DOCS, "a.txt", "A");
+        upload(KADEN, SPECS, "b.txt", "B");
 
-        byte[] zip = as(ALICE, get("/api/folders/{id}/zip", SPECS))
+        byte[] zip = as(KADEN, get("/api/folders/{id}/zip", SPECS))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
 
@@ -71,18 +71,18 @@ class ExportApiTest extends ApiTestSupport {
 
     @Test
     void emptyFolderZipAndOutsidersAreRejected() throws Exception {
-        as(ALICE, get("/api/folders/{id}/zip", SPECS))
+        as(KADEN, get("/api/folders/{id}/zip", SPECS))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("FOLDER_EMPTY"));
-        upload(ALICE, DOCS, "a.txt", "A");
+        upload(KADEN, DOCS, "a.txt", "A");
         as(DAVE, get("/api/projects/{id}/export", ALPHA)).andExpect(status().isNotFound());
         as(DAVE, get("/api/folders/{id}/zip", DOCS)).andExpect(status().isNotFound());
     }
 
     @Test
     void treeShowsFoldersWithCountsAndSizes() throws Exception {
-        upload(ALICE, DOCS, "a.txt", "AAAA");
-        upload(ALICE, SPECS, "b.txt", "BB");
+        upload(KADEN, DOCS, "a.txt", "AAAA");
+        upload(KADEN, SPECS, "b.txt", "BB");
 
         as(BOB, get("/api/projects/{id}/tree", ALPHA))
                 .andExpect(status().isOk())
@@ -99,7 +99,7 @@ class ExportApiTest extends ApiTestSupport {
 
     @Test
     void treeOfANewProjectIsJustItsRoot() throws Exception {
-        as(ALICE, get("/api/projects/{id}/tree", GAMMA))
+        as(KADEN, get("/api/projects/{id}/tree", GAMMA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Gamma"))
                 .andExpect(jsonPath("$.fileCount").value(0))
@@ -108,7 +108,7 @@ class ExportApiTest extends ApiTestSupport {
 
     @Test
     void deleteAllFilesOfProjectRemovesRowsAndStoredBytes() throws Exception {
-        int id = upload(ALICE, SPECS, "b.txt", "B");
+        int id = upload(KADEN, SPECS, "b.txt", "B");
         String key = storageKeyOf(id);
 
         fileSystem.deleteAllFilesOfProject(ALPHA);
