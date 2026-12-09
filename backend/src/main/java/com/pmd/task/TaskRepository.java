@@ -9,7 +9,9 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
-/** SQL for the task table: reading cards for the board and the filesystem, and creating tasks. */
+import com.pmd.task.TaskViews.Assignee;
+
+/** SQL for the task table: reading cards for the board and the filesystem, and changing tasks. */
 @Repository
 public class TaskRepository {
 
@@ -103,5 +105,63 @@ public class TaskRepository {
                 .param("createdBy", createdBy)
                 .update(key, "id");
         return key.getKey().intValue();
+    }
+
+    /** The ids of the cards in one column, top to bottom. */
+    public List<Integer> idsInColumn(int projectId, String status) {
+        return jdbc.sql("""
+                SELECT id FROM task
+                WHERE project_id = :projectId AND status = :status
+                ORDER BY position, id
+                """)
+                .param("projectId", projectId)
+                .param("status", status)
+                .query(Integer.class)
+                .list();
+    }
+
+    /** Puts the task in a column at a position. */
+    public void place(int taskId, String status, int position) {
+        jdbc.sql("UPDATE task SET status = :status, position = :position WHERE id = :taskId")
+                .param("status", status)
+                .param("position", position)
+                .param("taskId", taskId)
+                .update();
+    }
+
+    public void update(int taskId, String name, String description, Integer assigneeId) {
+        jdbc.sql("""
+                UPDATE task SET name = :name, description = :description, assignee_id = :assigneeId
+                WHERE id = :taskId
+                """)
+                .param("name", name)
+                .param("description", description)
+                .param("assigneeId", assigneeId)
+                .param("taskId", taskId)
+                .update();
+    }
+
+    /**
+     * Deletes the task. The database detaches its files (they stay in the project), deletes its
+     * comments, reviews and dependencies, and keeps its activity log entries without the task.
+     */
+    public void delete(int taskId) {
+        jdbc.sql("DELETE FROM task WHERE id = :taskId")
+                .param("taskId", taskId)
+                .update();
+    }
+
+    /** The project's owners and members, by username: who a task can be assigned to. */
+    public List<Assignee> findAssignees(int projectId) {
+        return jdbc.sql("""
+                SELECT u.id, u.username, u.name
+                FROM project_member pm
+                JOIN user u ON u.id = pm.user_id
+                WHERE pm.project_id = :projectId AND pm.role IN ('owner', 'member')
+                ORDER BY u.username, u.id
+                """)
+                .param("projectId", projectId)
+                .query((rs, row) -> new Assignee(rs.getInt("id"), rs.getString("username"), rs.getString("name")))
+                .list();
     }
 }

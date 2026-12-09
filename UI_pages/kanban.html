@@ -80,7 +80,8 @@
             </div>
         </div>
 
-        <!-- Add Task (TC-04). Filled in by js/kanban.js. -->
+        <!-- Add Task (TC-04) and Edit Task share this dialog. js/kanban.js switches between them:
+             the Status, Assigned to and Delete parts only show when editing. -->
         <dialog class="Dialog" id="TaskDialog" aria-labelledby="TaskDialogTitle">
             <form class="Dialog_Form" id="TaskForm" novalidate>
                 <h2 class="Dialog_Title" id="TaskDialogTitle">Add a task</h2>
@@ -93,9 +94,35 @@
                         <label class="Field_Label" for="TaskDescription">Description (optional)</label>
                         <textarea id="TaskDescription" name="description" maxlength="1000" rows="3"></textarea>
                     </div>
+                    <div class="Field_Row" id="EditFields" hidden>
+                        <div class="Field">
+                            <label class="Field_Label" for="TaskStatus">Status</label>
+                            <select id="TaskStatus" name="status">
+                                <option value="todo">To Do</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="review">Review</option>
+                                <option value="done">Done</option>
+                            </select>
+                        </div>
+                        <div class="Field">
+                            <label class="Field_Label" for="TaskAssignee">Assigned to</label>
+                            <select id="TaskAssignee" name="assigneeId">
+                                <option value="">Nobody</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
                 <p class="Dialog_Error" id="TaskError" role="alert" hidden></p>
-                <div class="Dialog_Actions">
+                <!-- Delete asks once more before it happens. -->
+                <div class="Dialog_Confirm" id="DeleteConfirm" hidden>
+                    <p class="Dialog_ConfirmText" id="DeleteConfirmText">Delete this task? Its files stay in the project.</p>
+                    <div class="Dialog_Actions">
+                        <button type="button" class="kanbanbtn" id="DeleteKeep">Keep it</button>
+                        <button type="button" class="kanbanbtn Danger" id="DeleteYes">Delete task</button>
+                    </div>
+                </div>
+                <div class="Dialog_Actions" id="TaskActions">
+                    <button type="button" class="kanbanbtn Danger Dialog_Delete" id="TaskDelete" hidden>Delete</button>
                     <button type="button" class="kanbanbtn" id="TaskCancel">Cancel</button>
                     <button type="submit" class="kanbanbtn" id="TaskSubmit">Create</button>
                 </div>

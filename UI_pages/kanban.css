@@ -93,15 +93,44 @@
 }
 
 .Card{
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     padding: 0.75rem 1rem;
     background-color: var(--backColor);
     border: 1px solid var(--btnBorder);
     border-radius: 6px;
+}
+
+.Card[draggable="true"]{
     cursor: grab;
 }
 
-.Card p{
-    margin: 0;
+/* The part of the card that opens the Edit dialog (js/kanban.js). */
+.Card_Open{
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: -0.25rem;
+    padding: 0.25rem;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+
+.Card_Open[role="button"]{
+    cursor: pointer;
+}
+
+.Card_Open[role="button"]:hover .Card_Title{
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.Card_Open:focus-visible,
+.CardMenu_Button:focus-visible,
+.CardMenu_Item:focus-visible{
+    outline: 2px solid var(--btnColor);
+    outline-offset: 2px;
 }
 
 .Card_Title{
@@ -109,9 +138,103 @@
 }
 
 .Card_Desc{
-    margin-top: 0.25rem;
     font-size: 0.9rem;
     color: var(--textSecond);
+    white-space: pre-line;
+}
+
+.Card_Meta{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.85rem;
+    color: var(--textSecond);
+}
+
+.Card_Assignee{
+    color: var(--textMain);
+}
+
+.Card_Assignee.is-empty{
+    color: var(--textSecond);
+    font-style: italic;
+}
+
+/* While a card is dragged: it fades, its column is outlined, and a dashed slot shows where it lands. */
+.Card.is-dragging{
+    opacity: 0.4;
+}
+
+.Column.is-over{
+    outline: 2px solid var(--btnColor);
+    outline-offset: -1px;
+}
+
+.DropSlot{
+    flex: none;
+    height: 3rem;
+    border: 2px dashed var(--btnColor);
+    border-radius: 6px;
+}
+
+/* ---- "Move to..." menu on each card: the keyboard way to move cards (NFR-8) ---- */
+
+.CardMenu{
+    position: relative;
+    margin-left: auto;
+}
+
+.CardMenu_Button{
+    padding: 0.25rem 0.6rem;
+    font-size: 0.85rem;
+    color: var(--textMain);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.CardMenu_Button::-webkit-details-marker{
+    display: none;
+}
+
+.CardMenu_Button:hover,
+.CardMenu[open] .CardMenu_Button{
+    background-color: var(--secondSurface);
+}
+
+.CardMenu_List{
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 11rem;
+    padding: 0.4rem;
+    background-color: var(--backColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+}
+
+.CardMenu_Item{
+    min-height: 2rem;
+    padding: 0.4rem 0.7rem;
+    font-family: inherit;
+    font-size: 0.95rem;
+    color: var(--textMain);
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.CardMenu_Item:hover{
+    background-color: var(--secondSurface);
 }
 
 .Placeholder{
@@ -163,4 +286,76 @@
 
 .Dialog [aria-invalid="true"]{
     border-color: var(--danger);
+}
+
+.Board_Status.is-error{
+    color: var(--danger);
+}
+
+/* ---- Edit dialog: status and assignee side by side, Delete on the left, its confirm step ---- */
+
+.Field_Row{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 1rem;
+}
+
+.Field_Row[hidden]{
+    display: none;
+}
+
+.Dialog select{
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    color: var(--textMain);
+    background-color: var(--backColor);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.Dialog_Actions[hidden],
+.Dialog_Confirm[hidden]{
+    display: none;
+}
+
+.Dialog_Delete{
+    margin-right: auto;
+}
+
+/* Same colors as the dialog's error line, so it keeps its contrast in every theme. */
+.kanbanbtn.Danger{
+    color: var(--danger);
+    background-color: var(--backColor);
+    border-color: var(--danger);
+}
+
+.kanbanbtn.Danger:hover:not(:disabled),
+.kanbanbtn.Danger:active:not(:disabled){
+    color: var(--danger);
+    background-color: var(--backColor);
+    text-decoration: underline;
+}
+
+.Dialog_Confirm{
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background-color: var(--backColor);
+    border: 1px solid var(--danger);
+    border-radius: 8px;
+}
+
+.Dialog_ConfirmText{
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px){
+    .Field_Row{
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
