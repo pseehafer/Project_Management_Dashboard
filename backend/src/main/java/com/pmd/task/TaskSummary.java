@@ -9,5 +9,6 @@ public record TaskSummary(
         int position,
         Integer assigneeId,
         String assignee,
-        int fileCount) {
+        int fileCount,
+        int commentCount) {
 }

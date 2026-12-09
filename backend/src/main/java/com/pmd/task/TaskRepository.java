@@ -19,7 +19,8 @@ public class TaskRepository {
     private static final String SELECT_SUMMARY = """
             SELECT t.id, t.name, t.description, t.status, t.position, t.assignee_id,
                    u.username AS assignee_username,
-                   (SELECT COUNT(*) FROM project_file f WHERE f.task_id = t.id) AS file_count
+                   (SELECT COUNT(*) FROM project_file f WHERE f.task_id = t.id) AS file_count,
+                   (SELECT COUNT(*) FROM comment c WHERE c.task_id = t.id) AS comment_count
             FROM task t
             LEFT JOIN user u ON u.id = t.assignee_id
             """;
@@ -32,7 +33,8 @@ public class TaskRepository {
             rs.getInt("position"),
             rs.getObject("assignee_id", Integer.class),
             rs.getString("assignee_username"),
-            rs.getInt("file_count"));
+            rs.getInt("file_count"),
+            rs.getInt("comment_count"));
 
     private final JdbcClient jdbc;
 

@@ -1,7 +1,8 @@
 // kanban.js - the Kanban board: shows a project's tasks as cards in their status columns. Owners
 // and members can add a task to To Do (TC-04), edit a task (click its card), and move cards between
 // and within columns by dragging them or with the card's "Move to..." menu (the keyboard way, NFR-8).
-// Viewers see the cards read-only. Uses api.js.
+// Tasks in Review take comments (TC-10) in the same dialog. Viewers see everything read-only, and can
+// open cards that have comments to read them. Uses api.js.
 // URL: kanban.html?project=ID (the Files page links here with "Open board").
 
 (function () {
@@ -33,6 +34,11 @@
     return node;
   }
 
+  // Review tasks always show the comments section; other tasks only if they have comments (history).
+  function hasComments(task) {
+    return task.status === 'review' || task.commentCount > 0;
+  }
+
   function column(st) {
     return document.querySelector('.Column[data-status="' + st + '"]');
   }
@@ -51,16 +57,17 @@
     box.dataset.id = String(task.id);
 
     // A div with role="button" rather than a <button>: Firefox won't start a drag from a button.
+    // Viewers can open a card only to read its comments.
     const body = el('div', 'Card_Open');
-    if (canEdit) {
+    if (canEdit || hasComments(task)) {
       body.tabIndex = 0;
       body.setAttribute('role', 'button');
-      body.setAttribute('aria-label', 'Edit task: ' + task.name);
-      body.addEventListener('click', () => openEdit(task.id));
+      body.setAttribute('aria-label', (canEdit ? 'Edit task: ' : 'Open task: ') + task.name);
+      body.addEventListener('click', () => openTask(task.id));
       body.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          openEdit(task.id);
+          openTask(task.id);
         }
       });
     }
@@ -72,6 +79,9 @@
     meta.append(el('span', 'Card_Assignee' + (task.assignee ? '' : ' is-empty'),
       task.assignee ? '@' + task.assignee : 'Unassigned'));
     if (task.fileCount) meta.append(el('span', 'Card_Files', task.fileCount === 1 ? '1 file' : task.fileCount + ' files'));
+    if (task.commentCount) {
+      meta.append(el('span', 'Card_Comments', task.commentCount === 1 ? '1 comment' : task.commentCount + ' comments'));
+    }
     if (canEdit) {
       box.draggable = true;
       meta.append(moveMenu(task, index, count));
@@ -291,6 +301,7 @@
     dialogBusy = value;
     for (const b of [submitBtn, cancelBtn, deleteBtn, deleteYes, deleteKeep]) b.disabled = value;
     submitBtn.textContent = value && label ? label : editing ? 'Save' : 'Create';
+    if (!value) cancelBtn.textContent = editing && !canEdit ? 'Close' : 'Cancel';
     if (value && label === 'Deleting…') deleteYes.textContent = label;
     else deleteYes.textContent = 'Delete task';
   }
@@ -301,11 +312,23 @@
     (show ? deleteKeep : deleteBtn).focus();
   }
 
+  // Viewers see the task's fields but can't change them.
+  function setReadOnly(value) {
+    nameInput.readOnly = value;
+    descriptionInput.readOnly = value;
+    statusInput.disabled = value;
+    assigneeInput.disabled = value;
+    submitBtn.hidden = value;
+    cancelBtn.textContent = value ? 'Close' : 'Cancel';
+  }
+
   function openAdd() {
     editing = null;
     announce('');
     form.reset();
     clearError();
+    setReadOnly(false);
+    hideComments();
     dialogTitle.textContent = 'Add a task';
     editFields.hidden = true;
     deleteBtn.hidden = true;
@@ -317,16 +340,22 @@
   }
 
   // Fills the Assigned to list. Someone still assigned after losing write access is kept as a choice.
+  // Viewers only see the current assignee (the list is read-only for them).
   function fillAssignees(task) {
     const options = [el('option', '', 'Nobody')];
     options[0].value = '';
-    const people = assignees || [];
+    const people = canEdit ? assignees || [] : [];
+    if (!canEdit && task.assigneeId !== null) {
+      const o = el('option', '', '@' + task.assignee);
+      o.value = String(task.assigneeId);
+      options.push(o);
+    }
     for (const p of people) {
       const o = el('option', '', '@' + p.username + (p.name ? ' (' + p.name + ')' : ''));
       o.value = String(p.id);
       options.push(o);
     }
-    if (task.assigneeId !== null && !people.some((p) => p.id === task.assigneeId)) {
+    if (canEdit && task.assigneeId !== null && !people.some((p) => p.id === task.assigneeId)) {
       const o = el('option', '', '@' + task.assignee + ' (no longer a member)');
       o.value = String(task.assigneeId);
       options.push(o);
@@ -335,10 +364,10 @@
     assigneeInput.value = task.assigneeId === null ? '' : String(task.assigneeId);
   }
 
-  async function openEdit(taskId) {
+  async function openTask(taskId) {
     const task = tasks.find((t) => t.id === taskId);
     if (!task || busy) return;
-    if (assignees === null) {
+    if (canEdit && assignees === null) {
       try {
         assignees = await api('GET', '/api/projects/' + projectId + '/assignees');
       } catch (err) {
@@ -350,19 +379,24 @@
     announce('');
     form.reset();
     clearError();
-    dialogTitle.textContent = 'Edit task';
+    dialogTitle.textContent = canEdit ? 'Edit task' : task.name;
     nameInput.value = task.name;
     descriptionInput.value = task.description || '';
     statusInput.value = task.status;
     fillAssignees(task);
     editFields.hidden = false;
-    deleteBtn.hidden = false;
+    deleteBtn.hidden = !canEdit;
     confirmBox.hidden = true;
     actions.hidden = false;
     confirmText.textContent = 'Delete "' + task.name + '"? Its files stay in the project.';
     setBusy(false);
+    setReadOnly(!canEdit);
     dialog.showModal();
-    nameInput.focus();
+    if (hasComments(task)) loadComments(task);
+    else hideComments();
+    // In Review the comments are why you came: start in the comment box when you can write there.
+    if (canEdit) nameInput.focus();
+    else cancelBtn.focus();
   }
 
   addTaskBtn.addEventListener('click', openAdd);
@@ -439,6 +473,194 @@
     render();
     announce(result.message + ': "' + task.name + '"');
     addTaskBtn.focus();
+  });
+
+  // ---------------------------------------------------------------- comments on Review tasks (TC-10)
+
+  const commentsBox = document.getElementById('Comments');
+  const commentsCount = document.getElementById('CommentsCount');
+  const commentsNote = document.getElementById('CommentsNote');
+  const commentList = document.getElementById('CommentList');
+  const commentNew = document.getElementById('CommentNew');
+  const commentBody = document.getElementById('CommentBody');
+  const commentPost = document.getElementById('CommentPost');
+  const commentError = document.getElementById('CommentError');
+  const commentStatus = document.getElementById('CommentStatus');
+  let commentTask = null; // the task whose comments are showing
+  let commentBusy = false;
+  let boardStale = false; // a comment count changed while the dialog was open
+
+  const timeFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  function hideComments() {
+    commentTask = null;
+    commentsBox.hidden = true;
+    dialog.classList.remove('Dialog_Wide');
+  }
+
+  function setCount(n) {
+    commentsCount.textContent = n ? '(' + n + ')' : '';
+    if (commentTask && commentTask.commentCount !== n) {
+      commentTask.commentCount = n;
+      boardStale = true;
+    }
+  }
+
+  function showCommentError(text) {
+    commentError.textContent = text;
+    commentError.hidden = !text;
+    if (text) commentBody.setAttribute('aria-invalid', 'true');
+    else commentBody.removeAttribute('aria-invalid');
+  }
+
+  // One comment: who, when, what, and Delete (with its own "are you sure") where allowed.
+  // Comment text goes in with textContent, never innerHTML.
+  function commentItem(c) {
+    const li = el('li', 'Comment');
+    li.dataset.id = String(c.id);
+    const head = el('div', 'Comment_Head');
+    head.append(el('span', 'Comment_Author', c.author ? c.authorName || '@' + c.author : 'Deleted account'));
+    if (c.author) head.append(el('span', 'Comment_Username', '@' + c.author));
+    const when = el('time', 'Comment_Time', timeFormat.format(new Date(c.createdAt)));
+    when.dateTime = c.createdAt;
+    head.append(when);
+    li.append(head, el('p', 'Comment_Body', c.body));
+
+    if (c.canDelete) {
+      const tools = el('div', 'Comment_Tools');
+      const del = el('button', 'Comment_Delete', 'Delete');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Delete comment from ' + (c.author ? '@' + c.author : 'a deleted account'));
+      const ask = el('span', 'Comment_Confirm');
+      ask.hidden = true;
+      const yes = el('button', 'Comment_Delete', 'Yes, delete');
+      const no = el('button', 'Comment_Keep', 'Keep');
+      yes.type = 'button';
+      no.type = 'button';
+      ask.append(el('span', '', 'Delete this comment?'), yes, no);
+      del.addEventListener('click', () => { del.hidden = true; ask.hidden = false; no.focus(); });
+      no.addEventListener('click', () => { ask.hidden = true; del.hidden = false; del.focus(); });
+      yes.addEventListener('click', () => deleteComment(c, li, yes));
+      tools.append(del, ask);
+      li.append(tools);
+    }
+    return li;
+  }
+
+  // Focus the comment box and scroll so its hint and Post button show too.
+  function focusCommentBox() {
+    commentBody.focus({ preventScroll: true });
+    commentNew.scrollIntoView({ block: 'nearest' });
+  }
+
+  function showEmpty() {
+    if (!commentList.querySelector('.Comment')) {
+      commentList.replaceChildren(el('li', 'Comments_Empty', 'No comments yet.'));
+    }
+  }
+
+  async function loadComments(task) {
+    commentTask = task;
+    commentsBox.hidden = false;
+    dialog.classList.add('Dialog_Wide');
+    commentNew.hidden = true;
+    commentsNote.hidden = true;
+    commentStatus.textContent = '';
+    showCommentError('');
+    commentBody.value = '';
+    setCount(task.commentCount);
+    commentList.replaceChildren(el('li', 'Comments_Empty', 'Loading comments…'));
+
+    let thread;
+    try {
+      thread = await api('GET', '/api/tasks/' + task.id + '/comments');
+    } catch (err) {
+      if (err.status === 401 || commentTask !== task) return;
+      commentList.replaceChildren(el('li', 'Comments_Empty', (err.status && err.message) || "Couldn't load the comments."));
+      return;
+    }
+    if (commentTask !== task) return; // the dialog moved on while this was loading
+    commentList.replaceChildren(...thread.comments.map(commentItem));
+    showEmpty();
+    setCount(thread.comments.length);
+
+    commentNew.hidden = !thread.canComment;
+    if (!thread.canComment) {
+      commentsNote.textContent = !canEdit
+        ? 'You have view-only access, so you can read comments but not add them.'
+        : 'New comments can be added while the task is in Review.';
+      commentsNote.hidden = false;
+    }
+    if (thread.canComment && task.status === 'review') focusCommentBox();
+  }
+
+  async function postComment() {
+    if (commentBusy || !commentTask) return;
+    const body = commentBody.value.trim();
+    if (!body) return showCommentError('Write a comment first');
+    showCommentError('');
+    commentBusy = true;
+    commentPost.disabled = true;
+    commentPost.textContent = 'Posting…';
+    const task = commentTask;
+    let result;
+    try {
+      result = await api('POST', '/api/tasks/' + task.id + '/comments', { body: commentBody.value });
+    } catch (err) {
+      if (err.status !== 401) showCommentError((err.status && err.message) || "Couldn't reach the server. Try again.");
+      return;
+    } finally {
+      commentBusy = false;
+      commentPost.disabled = false;
+      commentPost.textContent = 'Post';
+    }
+    if (commentTask !== task) return;
+    commentList.querySelector('.Comments_Empty')?.remove();
+    commentList.append(commentItem(result.comment));
+    setCount(result.commentCount);
+    commentStatus.textContent = result.message;
+    commentBody.value = ''; // ready for the next one (TC-10)
+    focusCommentBox();
+  }
+
+  async function deleteComment(c, li, button) {
+    if (commentBusy) return;
+    commentBusy = true;
+    button.disabled = true;
+    let result;
+    try {
+      result = await api('DELETE', '/api/comments/' + c.id);
+    } catch (err) {
+      button.disabled = false;
+      if (err.status !== 401) showCommentError((err.status && err.message) || "Couldn't reach the server. Try again.");
+      return;
+    } finally {
+      commentBusy = false;
+    }
+    li.remove();
+    showEmpty();
+    setCount(result.commentCount);
+    commentStatus.textContent = result.message;
+    (commentNew.hidden ? cancelBtn : commentBody).focus();
+  }
+
+  commentPost.addEventListener('click', postComment);
+  // Enter posts and starts the next comment (TC-10); Shift+Enter is a new line.
+  commentBody.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      postComment();
+    }
+  });
+
+  // Comment counts on the cards are updated once the dialog closes, so nothing moves behind it.
+  dialog.addEventListener('close', () => {
+    const task = commentTask;
+    hideComments();
+    if (!boardStale) return;
+    boardStale = false;
+    render();
+    if (task) focusCard(task.id, 'open');
   });
 
   // ---------------------------------------------------------------- loading the board

@@ -111,6 +111,24 @@
                             </select>
                         </div>
                     </div>
+
+                    <!-- Comments (TC-10): shown for tasks in Review, and for any task that has comments.
+                         New ones can be added only while the task is in Review, by owners and members. -->
+                    <section class="Comments" id="Comments" aria-labelledby="CommentsTitle" hidden>
+                        <h3 class="Comments_Title" id="CommentsTitle">Comments <span class="Comments_Count" id="CommentsCount"></span></h3>
+                        <p class="Comments_Note" id="CommentsNote"></p>
+                        <ol class="CommentList" id="CommentList"></ol>
+                        <div class="CommentNew" id="CommentNew" hidden>
+                            <label class="Field_Label" for="CommentBody">Add a comment</label>
+                            <textarea id="CommentBody" maxlength="2000" rows="2" aria-describedby="CommentHint"></textarea>
+                            <div class="CommentNew_Row">
+                                <p class="Field_Hint" id="CommentHint">Enter to post, Shift+Enter for a new line</p>
+                                <button type="button" class="kanbanbtn" id="CommentPost">Post</button>
+                            </div>
+                            <p class="Dialog_Error" id="CommentError" role="alert" hidden></p>
+                        </div>
+                        <p class="Comments_Status" id="CommentStatus" role="status"></p>
+                    </section>
                 </div>
                 <p class="Dialog_Error" id="TaskError" role="alert" hidden></p>
                 <!-- Delete asks once more before it happens. -->

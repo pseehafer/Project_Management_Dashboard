@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
  * Writes to activity_log, which feeds the Profile page's "Productive Activity" box.
  * Filesystem actions: folder_created, folder_renamed, folder_moved, folder_deleted,
  * file_uploaded, file_renamed, file_moved, file_deleted, file_copied, file_attached, file_detached.
+ * Kanban actions: task_created, task_edited, task_moved, task_deleted, comment_added, comment_deleted.
  */
 @Component
 public class ActivityLogger {
