@@ -2,8 +2,8 @@
 ## Functional Requirements
 The functional requirements for our project include:
 1. Users being able to create projects
-2. Users being able to edit and add tasks to be worked on !! (No Editing)
-3. Collaborators should be able to make edits and add tasks based on permissions !! (No Editing)
+2. Users being able to edit and add tasks to be worked on
+3. Collaborators should be able to make edits and add tasks based on permissions
 4. Users should be able to adjust visibility of projects !! (No Editing)
 5. Users will be able to import and export files from their projects
 6. User shall have the ability to log in and manage their account from within the software
