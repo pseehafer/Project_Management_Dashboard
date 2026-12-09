@@ -359,3 +359,179 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ---- Comments on Review tasks (TC-10), inside the task dialog ---- */
+
+/* The dialog widens a little when it holds a comment thread. */
+.Dialog.Dialog_Wide{
+    width: min(40rem, calc(100vw - 2rem));
+}
+
+/* ...and grows taller, so the comment box and its Post button fit without scrolling. */
+.Dialog_Wide .Dialog_Body{
+    max-height: calc(100vh - 11rem);
+}
+
+.Comments{
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.Comments[hidden]{
+    display: none;
+}
+
+.Comments_Title{
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.Comments_Count{
+    font-weight: 400;
+    color: var(--textSecond);
+}
+
+.Comments_Note{
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--textSecond);
+}
+
+.Comments_Note[hidden]{
+    display: none;
+}
+
+.CommentList{
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.Comments_Empty{
+    color: var(--textSecond);
+    font-style: italic;
+}
+
+.Comment{
+    padding: 0.6rem 0.75rem;
+    background-color: var(--backColor);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.Comment_Head{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.6rem;
+    font-size: 0.85rem;
+}
+
+.Comment_Author{
+    font-weight: 600;
+}
+
+.Comment_Username,
+.Comment_Time{
+    color: var(--textSecond);
+}
+
+.Comment_Time{
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.Comment_Body{
+    margin: 0.3rem 0 0;
+    white-space: pre-wrap; /* keep the line breaks people typed */
+    overflow-wrap: anywhere;
+}
+
+.Comment_Tools{
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.25rem;
+    font-size: 0.85rem;
+}
+
+.Comment_Confirm{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.Comment_Confirm[hidden],
+.Comment_Delete[hidden]{
+    display: none;
+}
+
+.Comment_Delete,
+.Comment_Keep{
+    padding: 0.2rem 0.5rem;
+    font-family: inherit;
+    font-size: 0.85rem;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.Comment_Delete{
+    color: var(--danger);
+}
+
+.Comment_Keep{
+    color: var(--textMain);
+    border-color: var(--border);
+}
+
+.Comment_Delete:hover:not(:disabled){
+    border-color: var(--danger);
+}
+
+.Comment_Delete:focus-visible,
+.Comment_Keep:focus-visible{
+    outline: 2px solid var(--btnColor);
+    outline-offset: 2px;
+}
+
+.CommentNew{
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.CommentNew[hidden]{
+    display: none;
+}
+
+.CommentNew_Row{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.Comments_Status{
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--success);
+}
+
+.Comments_Status:empty{
+    display: none;
+}
+
+.Card_Comments{
+    white-space: nowrap;
+}
