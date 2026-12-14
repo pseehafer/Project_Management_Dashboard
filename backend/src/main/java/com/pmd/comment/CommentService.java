@@ -16,6 +16,7 @@ import com.pmd.files.AccessPolicy;
 import com.pmd.project.ProjectRole;
 import com.pmd.task.TaskInfo;
 import com.pmd.task.TaskRepository;
+import com.pmd.task.TaskRules;
 
 /**
  * Comments on Review tasks (TC-10).
@@ -32,7 +33,6 @@ import com.pmd.task.TaskRepository;
 public class CommentService {
 
     public static final int MAX_LENGTH = 2000; // comment.body is VARCHAR(2000)
-    static final String REVIEW = "review";
 
     private final CommentRepository comments;
     private final TaskRepository tasks;
@@ -53,14 +53,14 @@ public class CommentService {
         List<CommentView> views = comments.findForTask(taskId).stream()
                 .map((c) -> view(c, role, userId))
                 .toList();
-        return new CommentThread(role.canWrite() && REVIEW.equals(task.status()), views);
+        return new CommentThread(role.canWrite() && TaskRules.REVIEW.equals(task.status()), views);
     }
 
     @Transactional
     public AddCommentResponse add(int taskId, int userId, AddCommentRequest request) {
         TaskInfo task = requireTask(taskId);
         ProjectRole role = access.requireWriter(task.projectId(), userId);
-        if (!REVIEW.equals(task.status())) {
+        if (!TaskRules.REVIEW.equals(task.status())) {
             throw ApiException.conflict("TASK_NOT_IN_REVIEW", "Comments can only be added while a task is in Review");
         }
         if (request == null) {

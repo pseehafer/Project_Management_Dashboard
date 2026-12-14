@@ -7,13 +7,15 @@ package com.pmd.task;
  */
 public record TaskInfo(int id, int projectId, String name, String status, Integer assigneeId, String assigneeUsername) {
 
-    public static final String IN_PROGRESS = "in_progress";
-
     /**
      * Proposal rule: while a task is In Progress, its files are read-only for everyone except
      * the person working on it.
      */
     public boolean isLockedFor(int userId) {
-        return IN_PROGRESS.equals(status) && assigneeId != null && assigneeId != userId;
+        return TaskRules.IN_PROGRESS.equals(status) && assigneeId != null && !isAssignedTo(userId);
+    }
+
+    public boolean isAssignedTo(int userId) {
+        return assigneeId != null && assigneeId == userId;
     }
 }

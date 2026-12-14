@@ -20,7 +20,8 @@ public class TaskRepository {
             SELECT t.id, t.name, t.description, t.status, t.position, t.assignee_id,
                    u.username AS assignee_username,
                    (SELECT COUNT(*) FROM project_file f WHERE f.task_id = t.id) AS file_count,
-                   (SELECT COUNT(*) FROM comment c WHERE c.task_id = t.id) AS comment_count
+                   (SELECT COUNT(*) FROM comment c WHERE c.task_id = t.id) AS comment_count,
+                   (SELECT COUNT(*) FROM task_review r WHERE r.task_id = t.id) AS review_count
             FROM task t
             LEFT JOIN user u ON u.id = t.assignee_id
             """;
@@ -34,7 +35,9 @@ public class TaskRepository {
             rs.getObject("assignee_id", Integer.class),
             rs.getString("assignee_username"),
             rs.getInt("file_count"),
-            rs.getInt("comment_count"));
+            rs.getInt("comment_count"),
+            rs.getInt("review_count"),
+            TaskRules.movesFrom(rs.getString("status")));
 
     private final JdbcClient jdbc;
 
@@ -57,6 +60,17 @@ public class TaskRepository {
                         rs.getString("status"),
                         rs.getObject("assignee_id", Integer.class),
                         rs.getString("assignee_username")))
+                .optional();
+    }
+
+    /**
+     * Locks the task's row until the transaction ends, so decisions on one task run one after the
+     * other. Call it before reading the task. Does nothing if the task doesn't exist.
+     */
+    public void lock(int taskId) {
+        jdbc.sql("SELECT id FROM task WHERE id = :taskId FOR UPDATE")
+                .param("taskId", taskId)
+                .query(Integer.class)
                 .optional();
     }
 
@@ -131,14 +145,10 @@ public class TaskRepository {
                 .update();
     }
 
-    public void update(int taskId, String name, String description, Integer assigneeId) {
-        jdbc.sql("""
-                UPDATE task SET name = :name, description = :description, assignee_id = :assigneeId
-                WHERE id = :taskId
-                """)
+    public void update(int taskId, String name, String description) {
+        jdbc.sql("UPDATE task SET name = :name, description = :description WHERE id = :taskId")
                 .param("name", name)
                 .param("description", description)
-                .param("assigneeId", assigneeId)
                 .param("taskId", taskId)
                 .update();
     }
@@ -170,6 +180,23 @@ public class TaskRepository {
         jdbc.sql("UPDATE task SET assignee_id = NULL WHERE id = :taskId")
                 .param("taskId", taskId)
                 .update();
+    }
+
+    /**
+     * Gives the task to {@code to} (null for nobody) if it is still assigned to {@code from}. The
+     * check and the change are one statement, so two people claiming a task at once can't both win.
+     *
+     * @return false if the assignee was no longer {@code from}, in which case nothing changed
+     */
+    public boolean reassign(int taskId, Integer from, Integer to) {
+        return jdbc.sql("""
+                UPDATE task SET assignee_id = :to
+                WHERE id = :taskId AND COALESCE(assignee_id, 0) = :from
+                """)
+                .param("to", to)
+                .param("taskId", taskId)
+                .param("from", from == null ? 0 : from) // user ids start at 1, so 0 stands for nobody
+                .update() == 1;
     }
 
     /** Unassigns the person's Done tasks in the project; they stay where they are. */
