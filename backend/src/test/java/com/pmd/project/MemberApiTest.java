@@ -12,9 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
@@ -32,9 +29,9 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jayway.jsonpath.JsonPath;
+import com.pmd.ConcurrentRequests;
 import com.pmd.auth.SessionCurrentUserProvider;
 import com.pmd.files.storage.FileStorage;
 
@@ -320,7 +317,7 @@ class MemberApiTest {
             }
         } // Alpha now has 49 collaborators; user 547 is about to become the 50th in another request.
 
-        MvcResult result = whileHolding(() -> {
+        MvcResult result = ConcurrentRequests.whileHolding(transactions, () -> {
             jdbc.sql("SELECT id FROM project WHERE id = 1 FOR UPDATE").query(Integer.class).single();
             jdbc.sql("INSERT INTO project_member (project_id, user_id, role) VALUES (1, 547, 'member')").update();
         }, () -> add(KADEN, ALPHA, "{\"userId\":4}").andReturn());
@@ -332,7 +329,7 @@ class MemberApiTest {
 
     @Test
     void removalWaitsForAnAssignmentInProgress() throws Exception {
-        MvcResult result = whileHolding(() -> {
+        MvcResult result = ConcurrentRequests.whileHolding(transactions, () -> {
             // An editor saving the Edit dialog: checks bob can be assigned, then assigns him task 11.
             jdbc.sql("SELECT role FROM project_member WHERE project_id = 1 AND user_id = 2 FOR UPDATE")
                     .query(String.class).single();
@@ -345,7 +342,7 @@ class MemberApiTest {
 
     @Test
     void assignmentWaitsForARemovalInProgress() throws Exception {
-        MvcResult result = whileHolding(() -> jdbc.sql(
+        MvcResult result = ConcurrentRequests.whileHolding(transactions, () -> jdbc.sql(
                 "DELETE FROM project_member WHERE project_id = 1 AND user_id = 2").update(),
                 () -> asJson(KADEN, put("/api/tasks/11"),
                         "{\"name\":\"Write report\",\"status\":\"in_progress\",\"assigneeId\":2}").andReturn());
@@ -437,32 +434,6 @@ class MemberApiTest {
                 """)
                 .param("id", id).param("name", "User " + id).param("username", "user" + id)
                 .param("email", "user" + id + "@test.local").update();
-    }
-
-    /**
-     * Runs {@code other} in a transaction, sends {@code request} from a second thread while that
-     * transaction is still open, checks the request had to wait for it, then commits.
-     */
-    private MvcResult whileHolding(Runnable other, Callable<MvcResult> request) throws Exception {
-        CompletableFuture<MvcResult> sent = new CompletableFuture<>();
-        new TransactionTemplate(transactions).executeWithoutResult(tx -> {
-            other.run();
-            Thread thread = new Thread(() -> {
-                try {
-                    sent.complete(request.call());
-                } catch (Exception e) {
-                    sent.completeExceptionally(e);
-                }
-            });
-            thread.start();
-            try {
-                Thread.sleep(400);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            assertThat(sent).as("the request should wait for the other transaction").isNotDone();
-        });
-        return sent.get(10, TimeUnit.SECONDS);
     }
 
     private static String members(int projectId) {

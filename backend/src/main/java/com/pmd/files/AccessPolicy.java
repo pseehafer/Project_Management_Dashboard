@@ -43,6 +43,15 @@ public class AccessPolicy {
         return check(roleOf(projectId, userId), Action.VIEW, null, userId);
     }
 
+    /** Whether the user can change things in the project (an owner or member); throws 404 if they aren't a member. */
+    public boolean isWriter(int projectId, int userId) {
+        return requireMember(projectId, userId).canWrite();
+    }
+
+    public boolean isOwner(int projectId, int userId) {
+        return roleOf(projectId, userId) == ProjectRole.OWNER;
+    }
+
     /** @return the user's role; throws 404 / 403 unless they can write in the project. */
     public ProjectRole requireWriter(int projectId, int userId) {
         return check(roleOf(projectId, userId), Action.CREATE, null, userId);

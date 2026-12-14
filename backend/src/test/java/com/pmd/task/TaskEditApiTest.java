@@ -20,9 +20,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
 
+import com.jayway.jsonpath.JsonPath;
+import com.pmd.ConcurrentRequests;
 import com.pmd.auth.SessionCurrentUserProvider;
 
 /**
@@ -52,6 +56,9 @@ class TaskEditApiTest {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    PlatformTransactionManager transactions;
 
     // ---------------------------------------------------------------- editing
 
@@ -90,22 +97,22 @@ class TaskEditApiTest {
 
     @Test
     void newStatusPutsTheCardAtTheBottomOfThatColumn() throws Exception {
-        edit(KADEN, WRITE_REPORT, """
-                {"name":"Write report","status":"review"}""")
+        edit(KADEN, LOGIN_PAGE, """
+                {"name":"Login page","status":"review","assigneeId":1}""")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.task.status").value("review"))
                 .andExpect(jsonPath("$.task.position").value(1));
-        assertThat(column("review")).containsExactly(MOCKUPS, WRITE_REPORT);
-        assertThat(column("todo")).isEmpty();
+        assertThat(column("review")).containsExactly(MOCKUPS, LOGIN_PAGE);
+        assertThat(column("in_progress")).containsExactly(DESIGN_DATABASE);
         assertThat(actions()).containsExactly("task_moved");
     }
 
     @Test
     void changingTextAndStatusLogsBoth() throws Exception {
         edit(KADEN, LOGIN_PAGE, """
-                {"name":"Login page v2","status":"done","assigneeId":1}""")
+                {"name":"Login page v2","status":"review","assigneeId":1}""")
                 .andExpect(status().isOk());
-        assertThat(column("done")).containsExactly(LOGIN_PAGE);
+        assertThat(column("review")).containsExactly(MOCKUPS, LOGIN_PAGE);
         assertThat(actions()).containsExactly("task_edited", "task_moved");
     }
 
@@ -177,14 +184,12 @@ class TaskEditApiTest {
                 .andExpect(jsonPath("$.message").value("Task moved to In Progress"))
                 .andExpect(jsonPath("$.task.status").value("in_progress"))
                 .andExpect(jsonPath("$.task.position").value(1))
-                .andExpect(jsonPath("$.task.assigneeId").isEmpty())
                 .andExpect(jsonPath("$.board[0].id").value(DESIGN_DATABASE))
                 .andExpect(jsonPath("$.board[1].id").value(WRITE_REPORT))
                 .andExpect(jsonPath("$.board[2].id").value(LOGIN_PAGE));
         assertThat(column("in_progress")).containsExactly(DESIGN_DATABASE, WRITE_REPORT, LOGIN_PAGE);
         assertThat(positions("in_progress")).containsExactly(0, 1, 2);
         assertThat(column("todo")).isEmpty();
-        assertThat(actions()).containsExactly("task_moved");
     }
 
     @Test
@@ -204,26 +209,155 @@ class TaskEditApiTest {
 
     @Test
     void positionPastTheEndOrMissingGoesToTheBottom() throws Exception {
-        move(KADEN, WRITE_REPORT, """
+        move(KADEN, LOGIN_PAGE, """
                 {"status":"review","position":99}""")
                 .andExpect(jsonPath("$.task.position").value(1));
-        move(KADEN, LOGIN_PAGE, """
+        move(KADEN, DESIGN_DATABASE, """
                 {"status":"review"}""")
                 .andExpect(jsonPath("$.task.position").value(2));
-        assertThat(column("review")).containsExactly(MOCKUPS, WRITE_REPORT, LOGIN_PAGE);
-        assertThat(column("in_progress")).containsExactly(DESIGN_DATABASE);
-        assertThat(positions("in_progress")).containsExactly(0);
+        assertThat(column("review")).containsExactly(MOCKUPS, LOGIN_PAGE, DESIGN_DATABASE);
+        assertThat(positions("review")).containsExactly(0, 1, 2);
+        assertThat(column("in_progress")).isEmpty();
+    }
+
+    // ---------------------------------------------------------------- who has the task after a move (Req 11)
+
+    @Test
+    void startingATaskGivesItToWhoeverMovedIt() throws Exception {
+        move(BOB, WRITE_REPORT, """
+                {"status":"in_progress"}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assigneeId").value(BOB))
+                .andExpect(jsonPath("$.task.assignee").value("bob"))
+                .andExpect(jsonPath("$.board[?(@.id == 11)].assignee").value("bob"));
+        assertThat(taskRow(WRITE_REPORT).get("assignee_id")).isEqualTo(BOB);
+        assertThat(actions()).containsExactly("task_moved", "task_claimed");
     }
 
     @Test
-    void movingKeepsTheAssignee() throws Exception {
-        move(KADEN, DESIGN_DATABASE, """
-                {"status":"done","position":0}""")
-                .andExpect(jsonPath("$.task.assignee").value("bob"));
-        move(KADEN, DESIGN_DATABASE, """
+    void startingATaskSomeoneWasPickedForKeepsThem() throws Exception {
+        jdbc.sql("UPDATE task SET assignee_id = 1 WHERE id = 11").update();
+        move(BOB, WRITE_REPORT, """
+                {"status":"in_progress"}""")
+                .andExpect(jsonPath("$.task.assignee").value("kaden"));
+        assertThat(actions()).containsExactly("task_moved");
+    }
+
+    /** Two people starting the same card at once: the second waits, then is told someone else got there first. */
+    @Test
+    void secondPersonToStartACardAtTheSameTimeDoesNotGetIt() throws Exception {
+        MvcResult result = ConcurrentRequests.whileHolding(transactions,
+                // Kaden's move, not yet committed: the task is already his.
+                () -> jdbc.sql("UPDATE task SET status = 'in_progress', position = 2, assignee_id = 1 WHERE id = 11").update(),
+                () -> move(BOB, WRITE_REPORT, """
+                        {"status":"in_progress"}""").andReturn());
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(409);
+        assertThat(JsonPath.<String>read(result.getResponse().getContentAsString(), "$.error")).isEqualTo("TASK_CHANGED");
+        assertThat(taskRow(WRITE_REPORT).get("assignee_id")).isEqualTo(KADEN);
+        assertThat(column("in_progress")).containsExactly(DESIGN_DATABASE, LOGIN_PAGE, WRITE_REPORT);
+        assertThat(actions()).isEmpty();
+    }
+
+    @Test
+    void givingATaskBackToTodoClearsTheAssignee() throws Exception {
+        move(KADEN, LOGIN_PAGE, """
                 {"status":"todo","position":0}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assigneeId").isEmpty())
+                .andExpect(jsonPath("$.task.assignee").isEmpty());
+        assertThat(taskRow(LOGIN_PAGE).get("assignee_id")).isNull();
+        assertThat(actions()).containsExactly("task_moved", "task_released");
+    }
+
+    @Test
+    void sendingATaskForReviewKeepsTheAssignee() throws Exception {
+        move(KADEN, DESIGN_DATABASE, """
+                {"status":"review"}""")
                 .andExpect(jsonPath("$.task.assignee").value("bob"));
         assertThat(taskRow(DESIGN_DATABASE).get("assignee_id")).isEqualTo(BOB);
+        assertThat(actions()).containsExactly("task_moved");
+    }
+
+    @Test
+    void reorderingSomeoneElsesTaskDoesNotTakeIt() throws Exception {
+        move(KADEN, DESIGN_DATABASE, """
+                {"status":"in_progress","position":1}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assignee").value("bob"));
+        assertThat(column("in_progress")).containsExactly(LOGIN_PAGE, DESIGN_DATABASE);
+        assertThat(actions()).containsExactly("task_moved");
+    }
+
+    // ---------------------------------------------------------------- someone's work in progress (Protected Work)
+
+    @Test
+    void aMemberCantTakeSomeoneElsesTaskOutOfInProgress() throws Exception {
+        String message = "kaden is working on \"Login page\": only they or the project owner can move it out of"
+                + " In Progress or reassign it";
+        for (String to : List.of("todo", "review")) {
+            move(BOB, LOGIN_PAGE, "{\"status\":\"" + to + "\"}")
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.message").value(message));
+        }
+        for (String assignee : List.of("2", "null")) {
+            edit(BOB, LOGIN_PAGE, "{\"name\":\"Login page\",\"status\":\"in_progress\",\"assigneeId\":" + assignee + "}")
+                    .andExpect(status().isForbidden());
+        }
+        assertNothingWritten();
+    }
+
+    @Test
+    void aMemberCanStillReorderAndRenameSomeoneElsesTask() throws Exception {
+        move(BOB, LOGIN_PAGE, """
+                {"status":"in_progress","position":0}""").andExpect(status().isOk());
+        edit(BOB, LOGIN_PAGE, """
+                {"name":"Login page v2","status":"in_progress","assigneeId":1}""").andExpect(status().isOk());
+        assertThat(taskRow(LOGIN_PAGE).get("assignee_id")).isEqualTo(KADEN);
+    }
+
+    @Test
+    void theAssigneeGivesTheirOwnTaskBack() throws Exception {
+        move(BOB, DESIGN_DATABASE, """
+                {"status":"todo"}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assignee").isEmpty());
+    }
+
+    @Test
+    void theOwnerCanTakeAMembersTaskBack() throws Exception {
+        move(KADEN, DESIGN_DATABASE, """
+                {"status":"todo"}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assignee").isEmpty());
+        assertThat(actions()).containsExactly("task_moved", "task_released");
+    }
+
+    @Test
+    void startingATaskInTheEditDialogWithNobodyPickedGivesItToTheSaver() throws Exception {
+        edit(BOB, WRITE_REPORT, """
+                {"name":"Write report","status":"in_progress","assigneeId":null}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assignee").value("bob"));
+        assertThat(actions()).containsExactly("task_edited", "task_moved");
+    }
+
+    @Test
+    void someonePickedInTheEditDialogWinsWhenTheTaskStarts() throws Exception {
+        edit(BOB, WRITE_REPORT, """
+                {"name":"Write report","status":"in_progress","assigneeId":1}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assignee").value("kaden"));
+        assertThat(taskRow(WRITE_REPORT).get("assignee_id")).isEqualTo(KADEN);
+    }
+
+    @Test
+    void givingATaskBackInTheEditDialogClearsTheAssignee() throws Exception {
+        edit(KADEN, LOGIN_PAGE, """
+                {"name":"Login page","status":"todo","assigneeId":1}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assigneeId").isEmpty());
+        assertThat(taskRow(LOGIN_PAGE).get("assignee_id")).isNull();
     }
 
     @Test

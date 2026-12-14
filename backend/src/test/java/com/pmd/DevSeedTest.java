@@ -32,6 +32,16 @@ class DevSeedTest {
                 .query(Integer.class).list()).containsExactly(2, 1);
     }
 
+    /** The Peer Review demo: "Kanban mockups" waits in Review for bob, since kaden (its assignee) can't approve it. */
+    @Test
+    void kanbanMockupsIsInReviewAssignedToKaden() {
+        assertThat(jdbc.sql("SELECT status, assignee_id FROM task WHERE name = 'Kanban mockups'")
+                .query((rs, row) -> rs.getString("status") + " " + rs.getInt("assignee_id")).single())
+                .isEqualTo("review 1");
+        assertThat(jdbc.sql("SELECT role FROM project_member WHERE project_id = 1 AND user_id = 2")
+                .query(String.class).single()).isEqualTo("member");
+    }
+
     @Test
     void everySampleUserCanSignInWithPassword123() {
         BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();

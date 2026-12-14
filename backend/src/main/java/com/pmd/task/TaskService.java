@@ -19,8 +19,10 @@ import com.pmd.task.TaskViews.UpdateTaskRequest;
 /**
  * Changing tasks on the Kanban board (Req 2 and 3): creating (TC-04), editing, moving between and
  * within columns, and deleting. Owners and members may do all of it; a viewer gets 403 and a
- * non-member 404, checked before the request body so they learn nothing more. Moving never
- * changes who a task is assigned to: that is picked in the Edit dialog.
+ * non-member 404, checked before the request body so they learn nothing more. Cards only move the
+ * way the Kanban workflow allows ({@link TaskRules#requireMove}), and a move to another column can
+ * change who the task is assigned to ({@link TaskRules#assigneeAfterMove}, Req 11). Approving and
+ * requesting changes are in {@link ReviewService}.
  */
 @Service
 public class TaskService {
@@ -52,9 +54,11 @@ public class TaskService {
     }
 
     /**
-     * Saves the Edit dialog: name, description, assignee and column. A new column puts the card at
-     * its bottom. Logs task_edited if the name, description or assignee changed, and task_moved if
-     * the column did; saving without changes logs nothing.
+     * Saves the Edit dialog: name, description, assignee and column. A new column must be one the
+     * card can be moved to ({@link TaskRules#requireMove}); the card goes to its bottom, and the
+     * assignee can change ({@link TaskRules#assigneeAfterMove}). Logs task_edited if the name,
+     * description or assignee changed, and task_moved if the column did; saving without changes
+     * logs nothing.
      */
     @Transactional
     public TaskChangeResponse update(int taskId, int userId, UpdateTaskRequest request) {
@@ -65,16 +69,20 @@ public class TaskService {
         String name = TaskRules.name(request.name());
         String description = TaskRules.description(request.description());
         String status = request.status() == null ? task.status() : TaskRules.status(request.status());
-        Integer assigneeId = request.assigneeId();
-        if (assigneeId != null && !assigneeId.equals(task.assigneeId()) && !canBeAssigned(task.projectId(), assigneeId)) {
-            throw ApiException.badRequest("INVALID_ASSIGNEE",
-                    "Only the project's owner and members can be assigned tasks");
-        }
+        TaskRules.requireMove(task.status(), status);
+        Integer assigneeId = TaskRules.assigneeAfterMove(task.status(), status, request.assigneeId(), userId);
+        requireAssignee(task, status, assigneeId, userId);
 
         TaskSummary before = tasks.findSummary(taskId).orElseThrow();
-        if (!name.equals(before.name()) || !Objects.equals(description, before.description())
-                || !Objects.equals(assigneeId, before.assigneeId())) {
-            tasks.update(taskId, name, description, assigneeId);
+        boolean textChanged = !name.equals(before.name()) || !Objects.equals(description, before.description());
+        boolean assigneeChanged = !Objects.equals(assigneeId, task.assigneeId());
+        if (textChanged) {
+            tasks.update(taskId, name, description);
+        }
+        if (assigneeChanged) {
+            reassign(task, assigneeId);
+        }
+        if (textChanged || assigneeChanged) {
             activity.log(userId, task.projectId(), taskId, "task_edited");
         }
         if (!status.equals(task.status()) && place(task, status, Integer.MAX_VALUE)) {
@@ -83,7 +91,10 @@ public class TaskService {
         return changed("Task updated successfully", task);
     }
 
-    /** Drag and drop, or "Move to...": puts the card in a column at a position. Logs task_moved if it moved. */
+    /**
+     * Drag and drop, or "Move to...": puts the card in a column at a position, if the card can be
+     * moved there ({@link TaskRules#requireMove}).
+     */
     @Transactional
     public TaskChangeResponse move(int taskId, int userId, MoveTaskRequest request) {
         TaskInfo task = requireWritableTask(taskId, userId);
@@ -92,11 +103,28 @@ public class TaskService {
         }
         String status = TaskRules.status(request.status());
         int position = TaskRules.position(request.position());
+        TaskRules.requireMove(task.status(), status);
+
+        moveCard(task, status, position, userId);
+        return changed("Task moved to " + TaskRules.statusLabel(status), task);
+    }
+
+    /**
+     * Puts the card in a column at a position, and gives the task to the mover or takes it back as
+     * {@link TaskRules#assigneeAfterMove} says (Req 11). Logs task_moved if it moved, then
+     * task_claimed or task_released if the assignee changed. The caller has checked the move is allowed.
+     */
+    void moveCard(TaskInfo task, String status, int position, int userId) {
+        Integer assigneeId = TaskRules.assigneeAfterMove(task.status(), status, task.assigneeId(), userId);
+        requireAssignee(task, status, assigneeId, userId);
 
         if (place(task, status, position)) {
-            activity.log(userId, task.projectId(), taskId, "task_moved");
+            activity.log(userId, task.projectId(), task.id(), "task_moved");
         }
-        return changed("Task moved to " + TaskRules.statusLabel(status), task);
+        if (!Objects.equals(assigneeId, task.assigneeId())) {
+            reassign(task, assigneeId);
+            activity.log(userId, task.projectId(), task.id(), assigneeId == null ? "task_released" : "task_claimed");
+        }
     }
 
     /** Deletes the task. Its files stay in the project, no longer attached to a task. */
@@ -125,8 +153,8 @@ public class TaskService {
         for (int taskId : tasks.idsAssignedTo(projectId, userId)) {
             TaskInfo task = tasks.findById(taskId).orElseThrow();
             tasks.unassign(taskId);
-            place(task, "todo", Integer.MAX_VALUE);
-            if (!"todo".equals(task.status())) {
+            place(task, TaskRules.TODO, Integer.MAX_VALUE);
+            if (!TaskRules.TODO.equals(task.status())) {
                 activity.log(actorId, projectId, taskId, "task_moved");
             }
         }
@@ -172,15 +200,50 @@ public class TaskService {
         return tasks.lockRole(projectId, userId).filter(role -> !role.equals("viewer")).isPresent();
     }
 
+    /**
+     * Checks the user may leave the task in {@code status}, assigned to {@code assigneeId}: 403 if it
+     * takes someone else's work in progress and the user isn't the owner
+     * ({@link TaskRules#takesSomeonesWork}), 409 if it breaks {@link TaskRules#requireReviewAssignee},
+     * and 400 unless a new assignee can work on the project's tasks (keeping the current one is always fine).
+     */
+    private void requireAssignee(TaskInfo task, String status, Integer assigneeId, int userId) {
+        if (TaskRules.takesSomeonesWork(task, status, assigneeId, userId) && !access.isOwner(task.projectId(), userId)) {
+            throw ApiException.forbidden(task.assigneeUsername() + " is working on \"" + task.name()
+                    + "\": only they or the project owner can move it out of In Progress or reassign it");
+        }
+        TaskRules.requireReviewAssignee(task.status(), status, task.assigneeId(), assigneeId);
+        if (assigneeId != null && !assigneeId.equals(task.assigneeId()) && !canBeAssigned(task.projectId(), assigneeId)) {
+            throw ApiException.badRequest("INVALID_ASSIGNEE",
+                    "Only the project's owner and members can be assigned tasks");
+        }
+    }
+
+    /**
+     * Saves the new assignee, unless the assignee changed since the task was read, for example when
+     * two people start the same card at once: then 409, and nothing of this request is kept.
+     */
+    private void reassign(TaskInfo task, Integer assigneeId) {
+        if (!tasks.reassign(task.id(), task.assigneeId(), assigneeId)) {
+            throw ApiException.conflict("TASK_CHANGED",
+                    "Someone else changed this task at the same moment. Check the board and try again");
+        }
+    }
+
     /** The task, if the user may change it: 404 if it doesn't exist or they aren't a member, 403 for a viewer. */
-    private TaskInfo requireWritableTask(int taskId, int userId) {
-        TaskInfo task = tasks.findById(taskId)
-                .orElseThrow(() -> ApiException.notFound("Not found (or you aren't a member of this project)"));
+    TaskInfo requireWritableTask(int taskId, int userId) {
+        TaskInfo task = requireTask(taskId);
         access.requireWriter(task.projectId(), userId);
         return task;
     }
 
-    private TaskChangeResponse changed(String message, TaskInfo task) {
+    /** The task, or 404. The caller still checks the user is a member, which answers 404 too. */
+    TaskInfo requireTask(int taskId) {
+        return tasks.findById(taskId)
+                .orElseThrow(() -> ApiException.notFound("Not found (or you aren't a member of this project)"));
+    }
+
+    /** A reply with the task as it is now and the whole board. */
+    TaskChangeResponse changed(String message, TaskInfo task) {
         return new TaskChangeResponse(message, tasks.findSummary(task.id()).orElseThrow(),
                 tasks.findByProject(task.projectId()));
     }

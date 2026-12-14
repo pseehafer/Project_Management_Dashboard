@@ -80,6 +80,22 @@ class LockAndTaskApiTest extends ApiTestSupport {
         asJson(KADEN, patch("/api/files/{id}", id), "{\"name\": \"reviewed.sql\"}").andExpect(status().isOk());
     }
 
+    /** Req 11: starting a task on the board makes the mover its assignee, so the lock engages straight away. */
+    @Test
+    void bobsStartedTaskLocksItsAttachedFileForKaden() throws Exception {
+        int id = upload(KADEN, DOCS, "report.docx", "draft", TODO_TASK);
+
+        asJson(BOB, post("/api/tasks/{id}/move", TODO_TASK), "{\"status\": \"in_progress\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.task.assignee").value("bob"));
+
+        asJson(KADEN, patch("/api/files/{id}", id), "{\"name\": \"final.docx\"}")
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.error").value("FILE_LOCKED"))
+                .andExpect(jsonPath("$.message").value("Read-only: bob is working on \"Write report\""));
+        asJson(BOB, patch("/api/files/{id}", id), "{\"name\": \"final.docx\"}").andExpect(status().isOk());
+    }
+
     @Test
     void folderWithALockedFileInsideCannotBeDeletedByOthers() throws Exception {
         upload(BOB, SPECS, "schema.sql", "x", BOBS_TASK);
