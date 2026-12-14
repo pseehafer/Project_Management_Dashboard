@@ -11,9 +11,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <script src="js/api.js"></script>
         <script src="js/session.js"></script>
+        <script src="js/collaborators.js" defer></script>
     </head>
 
-    <body> 
+    <body>
         <div class="Container">
             <div class="Header">
                 <div class="Header_Logo">
@@ -33,22 +34,82 @@
                 </div>
             </div>
 
-            <div class="Content">
-                <div class="Left">
-                    <div class="SubHeader">
-                        <p class="subheadCols">Name</p>
-                        <img src="images/profile.png" alt="Profile Image" class="pfp">
-                        <p class="subheadCols">Collaborators</p>
-                    </div>
-                </div>
+            <main class="Collab">
+                <h1 class="Collab_Title">Collaborators</h1>
+                <!-- Every add, role change, removal, leave and error is reported here (js/collaborators.js). -->
+                <p class="Status" id="Status" role="status" tabindex="-1"></p>
 
-                <div class="Right">
-                    <form class="SearchBar">
-                        <input type="text" placeholder="Search collaborators..." class="SearchInput">
-                        <button type="submit" class="SearchBtn">Search</button>
-                    </form>
+                <div class="Content">
+                    <!-- Everyone who shares a project with you, or one project's whole team. -->
+                    <section class="Panel" aria-labelledby="PeopleTitle">
+                        <div class="Panel_Header">
+                            <h2 class="Panel_Title" id="PeopleTitle">People you work with</h2>
+                            <div class="Filter">
+                                <label class="Field_Label" for="ProjectFilter">Show</label>
+                                <select id="ProjectFilter">
+                                    <option value="">All projects</option>
+                                </select>
+                            </div>
+                        </div>
+                        <!-- Moved into your own row of a team you don't own. -->
+                        <button type="button" class="collabbtnDanger" id="LeaveProject" hidden>Leave project</button>
+                        <p class="Placeholder" id="PeopleMessage" hidden></p>
+                        <ul class="PeopleList" id="PeopleList"></ul>
+                    </section>
+
+                    <!-- Search for anyone, then add them to a project you own. -->
+                    <section class="Panel" aria-labelledby="FindTitle">
+                        <div class="Panel_Header">
+                            <h2 class="Panel_Title" id="FindTitle">Find people</h2>
+                        </div>
+                        <form class="Search" id="SearchForm" role="search">
+                            <label class="Field_Label" for="PeopleSearch">Search by username or name</label>
+                            <input type="search" class="SearchInput" id="PeopleSearch" autocomplete="off"
+                                   aria-describedby="SearchHint">
+                            <p class="Field_Hint Placeholder" id="SearchHint">Type at least 2 characters.</p>
+                        </form>
+                        <p class="Placeholder" id="NoOwnedProjects" hidden>
+                            Create a project first to add people to it. <a href="projectPage.html">Go to Projects</a>
+                        </p>
+                        <ul class="PeopleList" id="SearchResults"></ul>
+                    </section>
                 </div>
-            </div>
+            </main>
+
+            <!-- Profile card: opened by clicking a person's name or picture in either panel. No email. -->
+            <dialog class="Dialog" id="ProfileCard" aria-labelledby="CardName">
+                <form class="Dialog_Form" method="dialog">
+                    <div class="Card_Header">
+                        <span id="CardAvatar"></span>
+                        <div class="Person">
+                            <h2 class="Dialog_Title" id="CardName"></h2>
+                            <span class="Person_Username" id="CardUsername"></span>
+                        </div>
+                    </div>
+                    <dl class="Card_Details">
+                        <dt>Bio</dt>
+                        <dd id="CardBio"></dd>
+                        <dt>Company</dt>
+                        <dd id="CardCompany"></dd>
+                    </dl>
+                    <h3 class="Card_Subtitle">Projects you share</h3>
+                    <ul class="Card_Projects" id="CardProjects"></ul>
+                    <div class="Dialog_Actions">
+                        <button class="collabbtn" id="CardClose" value="close">Close</button>
+                    </div>
+                </form>
+            </dialog>
+
+            <!-- Confirms Remove and Leave. -->
+            <dialog class="Dialog" id="ConfirmDialog" aria-labelledby="ConfirmText">
+                <form class="Dialog_Form" method="dialog">
+                    <p class="Dialog_Title" id="ConfirmText"></p>
+                    <div class="Dialog_Actions">
+                        <button class="collabbtnAlt" id="ConfirmCancel" value="cancel" autofocus>Cancel</button>
+                        <button class="collabbtnDanger" id="ConfirmOk" value="ok">Confirm</button>
+                    </div>
+                </form>
+            </dialog>
 
             <div class="Footer">
                 <p>&copy; 2026 Project Management Dashboard. All rights reserved.</p>

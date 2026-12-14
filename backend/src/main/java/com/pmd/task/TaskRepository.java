@@ -153,6 +153,48 @@ public class TaskRepository {
                 .update();
     }
 
+    /** The person's tasks in the project that aren't Done, column by column, then top to bottom. */
+    public List<Integer> idsAssignedTo(int projectId, int userId) {
+        return jdbc.sql("""
+                SELECT id FROM task
+                WHERE project_id = :projectId AND assignee_id = :userId AND status <> 'done'
+                ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, position, id
+                """)
+                .param("projectId", projectId)
+                .param("userId", userId)
+                .query(Integer.class)
+                .list();
+    }
+
+    public void unassign(int taskId) {
+        jdbc.sql("UPDATE task SET assignee_id = NULL WHERE id = :taskId")
+                .param("taskId", taskId)
+                .update();
+    }
+
+    /** Unassigns the person's Done tasks in the project; they stay where they are. */
+    public void unassignDone(int projectId, int userId) {
+        jdbc.sql("""
+                UPDATE task SET assignee_id = NULL
+                WHERE project_id = :projectId AND assignee_id = :userId AND status = 'done'
+                """)
+                .param("projectId", projectId)
+                .param("userId", userId)
+                .update();
+    }
+
+    /**
+     * The user's role in the project, locking their membership row until the transaction ends. A
+     * removal or role change that is under way finishes first, so the answer is never stale.
+     */
+    public Optional<String> lockRole(int projectId, int userId) {
+        return jdbc.sql("SELECT role FROM project_member WHERE project_id = :projectId AND user_id = :userId FOR UPDATE")
+                .param("projectId", projectId)
+                .param("userId", userId)
+                .query(String.class)
+                .optional();
+    }
+
     /** The project's owners and members, by username: who a task can be assigned to. */
     public List<Assignee> findAssignees(int projectId) {
         return jdbc.sql("""

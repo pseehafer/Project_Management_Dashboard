@@ -1,86 +1,414 @@
 .Container{
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    min-height: 100vh;
 }
+
+.Collab{
+    flex: 1;
+    padding: 1.5rem;
+}
+
+.Collab_Title{
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 400;
+}
+
+:focus-visible{
+    outline: 2px solid var(--btnBorder);
+    outline-offset: 2px;
+}
+
+/* The buttons below set display, which would otherwise beat the hidden attribute. */
+[hidden]{
+    display: none !important;
+}
+
+/* ---- status line: every action's message, and errors (in words, never by color alone) ---- */
+
+.Status{
+    min-height: 1.5rem;
+    margin: 0 0 1rem;
+    color: var(--success);
+}
+
+.Status_Error{
+    color: var(--danger);
+}
+
+.Status:empty{
+    visibility: hidden;
+}
+
+/* ---- two panels side by side, stacked on narrow screens ---- */
 
 .Content{
-    display: flex;
-    flex-direction: row;
-    height: 90vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
 }
 
-.Left{
-    flex: 1;
+@media (max-width: 800px){
+    .Content{
+        grid-template-columns: 1fr;
+    }
+}
+
+.Panel{
+    min-width: 0;
     padding: 1rem;
-    border-right: 1px solid var(--border);
+    background-color: var(--secondSurface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
 }
 
-.Right{
-    flex: 1;
-    padding: 1rem;
-}
-
-.SubHeader{
+.Panel_Header{
     display: flex;
-    justify-content: space-around;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
+    gap: 0.75rem;
     padding-bottom: 0.75rem;
+    margin-bottom: 0.75rem;
     border-bottom: 1px solid var(--border);
 }
 
-.subheadCols{
+.Panel_Title{
     margin: 0;
+    font-size: 1.25rem;
     font-weight: 600;
 }
 
-.pfp{
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    object-fit: cover;
-}
-
-.SearchBar{
+.Filter{
     display: flex;
+    align-items: center;
     gap: 0.5rem;
-    margin-bottom: 1rem;
 }
 
-.SearchInput{
-    flex: 1;
-    padding: 0.6rem 0.8rem;
-    font-family: var(--font-ui);
-    color: var(--textMain);
-    background-color: var(--backColor);
-    border: 1px solid var(--btnBorder);
-    border-radius: 6px;
+.Filter .Field_Label{
+    margin: 0;
 }
 
-.SearchInput::placeholder{
+.Collab a{
+    color: var(--btnColor);
+}
+
+.Placeholder,
+.Empty{
     color: var(--textSecond);
 }
 
-.SearchBtn{
-    padding: 0.6rem 1.2rem;
+.Empty{
+    font-style: italic;
+}
+
+/* ---- buttons: same look as .kanbanbtn (filled) and .profilebtn (outlined) ---- */
+
+.collabbtn,
+.collabbtnAlt,
+.collabbtnDanger{
+    display: inline-block;
+    min-height: 24px;
+    padding: 0.4rem 1rem;
     font-family: var(--font-ui);
-    font-size: 1rem;
-    color: var(--btnText);
-    text-decoration: none;
-    background-color: var(--btnColor);
+    font-size: 0.9rem;
     border: 1px solid var(--btnBorder);
     border-radius: 6px;
     cursor: pointer;
     transition: background-color 0.2s, transform 0.2s;
 }
 
-.SearchBtn:hover{
+.collabbtn{
+    color: var(--btnText);
+    background-color: var(--btnColor);
+}
+
+.collabbtnAlt{
+    color: var(--btnColor);
+    background-color: var(--btnText);
+}
+
+.collabbtnDanger{
+    color: var(--btnText);
+    background-color: var(--danger);
+    border-color: var(--danger);
+}
+
+.collabbtn:hover:not(:disabled),
+.collabbtnAlt:hover:not(:disabled){
+    color: var(--btnText);
     background-color: var(--btnHover);
     transform: scale(1.05);
 }
 
-.SearchBtn:active{
-    background-color: var(--btnActive);
+.collabbtnDanger:hover:not(:disabled){
+    transform: scale(1.05);
+}
+
+.collabbtn:active:not(:disabled),
+.collabbtnAlt:active:not(:disabled),
+.collabbtnDanger:active:not(:disabled){
     transform: scale(0.95);
 }
 
+button:disabled,
+select:disabled{
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* the × next to a role: removes that person from that project */
+.RemoveBtn{
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+    font-family: var(--font-ui);
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--danger);
+    background-color: var(--backColor);
+    border: 1px solid var(--danger);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* ---- inputs ---- */
+
+.Search{
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.75rem;
+}
+
+.Search .Field_Label{
+    margin: 0;
+}
+
+.SearchInput,
+.Collab select{
+    padding: 0.4rem 0.6rem;
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    color: var(--textMain);
+    background-color: var(--backColor);
+    border: 1px solid var(--btnBorder);
+    border-radius: 6px;
+}
+
+.SearchInput{
+    padding: 0.6rem 0.8rem;
+    font-size: 1rem;
+}
+
+/* ---- people (both panels) ---- */
+
+.PeopleList,
+.SharedList,
+.Card_Projects{
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.PersonRow{
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.PersonRow:last-child{
+    border-bottom: 0;
+}
+
+.PersonRow_Head{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+/* picture + name: opens the profile card */
+.PersonButton{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.15rem 0.25rem;
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--textMain);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.PersonButton:hover .Person_Name{
+    text-decoration: underline;
+}
+
+.Person{
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.Person_Name{
+    overflow-wrap: anywhere;
+}
+
+.Person_Username{
+    font-size: 0.85rem;
+    color: var(--textSecond);
+    overflow-wrap: anywhere;
+}
+
+.Avatar{
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.Avatar_Letter{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: var(--btnText);
+    background-color: var(--btnColor);
+}
+
+/* one line per shared project: its name, then their role (text, or a dropdown and × if you own it) */
+.SharedList{
+    padding-left: 2.85rem;
+}
+
+.Shared{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+}
+
+.SharedList .Shared{
+    padding-left: 0;
+}
+
+.PersonRow > .Shared{
+    padding-left: 2.85rem;
+}
+
+.Shared_Project{
+    flex: 1;
+    min-width: 8rem;
+    overflow-wrap: anywhere;
+}
+
+.Badge{
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.Badge_owner,
+.Badge_you{
+    color: var(--btnText);
+    background-color: var(--btnColor);
+    border-color: var(--btnColor);
+}
+
+/* search result: Project and Role dropdowns, then Add (or "Already in this project") */
+.AddControls{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    padding-left: 2.85rem;
+}
+
+.AddField{
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.AddField .Field_Label{
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.Already{
+    padding: 0.4rem 0;
+    font-size: 0.9rem;
+    color: var(--textSecond);
+}
+
+/* ---- profile card ---- */
+
+.Card_Header{
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.Card_Header .Avatar{
+    width: 3.5rem;
+    height: 3.5rem;
+    font-size: 1.5rem;
+}
+
+.Card_Details{
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+    margin: 0;
+}
+
+.Card_Details dt{
+    font-weight: 600;
+}
+
+.Card_Details dd{
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.Card_Subtitle{
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.Card_Projects li{
+    padding: 0.2rem 0;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .collabbtn,
+    .collabbtnAlt,
+    .collabbtnDanger{
+        transition: none;
+    }
+
+    .collabbtn:hover:not(:disabled),
+    .collabbtnAlt:hover:not(:disabled),
+    .collabbtnDanger:hover:not(:disabled),
+    .collabbtn:active:not(:disabled),
+    .collabbtnAlt:active:not(:disabled),
+    .collabbtnDanger:active:not(:disabled){
+        transform: none;
+    }
+}

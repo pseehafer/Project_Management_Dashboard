@@ -110,6 +110,30 @@ public class TaskService {
     }
 
     /**
+     * Called when someone stops being able to work on the project's tasks (removed, left, or made a
+     * viewer). Their unfinished tasks go unassigned to the bottom of To Do, in board order, so an
+     * In-Progress task no longer locks its files for everyone else. Their Done tasks stay in Done,
+     * unassigned. The caller has already checked who may do this.
+     *
+     * <p>Call it after deleting their membership or making them a viewer, in a READ_COMMITTED
+     * transaction. That change locks their membership row, and {@link #canBeAssigned} reads that row
+     * with a lock: an assignment saved at the same moment either waits and is refused, or finished
+     * first and is seen here and released.
+     */
+    @Transactional
+    public void releaseMember(int projectId, int userId, int actorId) {
+        for (int taskId : tasks.idsAssignedTo(projectId, userId)) {
+            TaskInfo task = tasks.findById(taskId).orElseThrow();
+            tasks.unassign(taskId);
+            place(task, "todo", Integer.MAX_VALUE);
+            if (!"todo".equals(task.status())) {
+                activity.log(actorId, projectId, taskId, "task_moved");
+            }
+        }
+        tasks.unassignDone(projectId, userId);
+    }
+
+    /**
      * Moves the card to {@code position} in the {@code status} column (clamped to the bottom) and
      * renumbers the columns it left and joined, so positions stay 0, 1, 2, ...
      *
@@ -140,8 +164,12 @@ public class TaskService {
         }
     }
 
+    /**
+     * Owners and members can be assigned. Reads with a lock, so an assignment can't slip past a
+     * removal or a change to viewer that is happening at the same moment (see releaseMember).
+     */
     private boolean canBeAssigned(int projectId, int userId) {
-        return tasks.findAssignees(projectId).stream().anyMatch(a -> a.id() == userId);
+        return tasks.lockRole(projectId, userId).filter(role -> !role.equals("viewer")).isPresent();
     }
 
     /** The task, if the user may change it: 404 if it doesn't exist or they aren't a member, 403 for a viewer. */
