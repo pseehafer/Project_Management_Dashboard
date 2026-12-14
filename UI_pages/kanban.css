@@ -535,3 +535,23 @@
 .Card_Comments{
     white-space: nowrap;
 }
+
+/* ---- Peer review (Req 13), inside the task dialog: Approve / Request changes and the history ---- */
+
+.Review_Actions{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.Review_Actions[hidden]{
+    display: none;
+}
+
+/* While a card is dragged, columns it can't move to are dimmed: dropping there explains why. */
+.Column.is-blocked{
+    opacity: 0.55;
+    outline: 2px dashed var(--danger);
+    outline-offset: -1px;
+}

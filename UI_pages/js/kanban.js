@@ -1,13 +1,16 @@
 // kanban.js - the Kanban board: shows a project's tasks as cards in their status columns. Owners
 // and members can add a task to To Do (TC-04), edit a task (click its card), and move cards between
 // and within columns by dragging them or with the card's "Move to..." menu (the keyboard way, NFR-8).
-// Tasks in Review take comments (TC-10) in the same dialog. Viewers see everything read-only, and can
-// open cards that have comments to read them. Uses api.js.
+// Tasks in Review take comments (TC-10) in the same dialog, and owners and members other than the
+// assignee can approve them or request changes there (Req 13). Viewers see everything read-only, and
+// can open cards that have comments or reviews to read them. Uses api.js.
+// Which columns a card can move to comes from the server (task.moves): the workflow rules live there.
 // URL: kanban.html?project=ID (the Files page links here with "Open board").
 
 (function () {
-  const STATUSES = ['todo', 'in_progress', 'review', 'done'];
-  const LABELS = { todo: 'To Do', in_progress: 'In Progress', review: 'Review', done: 'Done' };
+  // The columns, left to right, and their titles (by task.status), as kanban.html lays them out.
+  const COLUMNS = [...document.querySelectorAll('.Board .Column')];
+  const LABELS = Object.fromEntries(COLUMNS.map((c) => [c.dataset.status, c.querySelector('.Column_Title').textContent]));
   const message = document.getElementById('BoardMessage');
   const status = document.getElementById('BoardStatus');
 
@@ -34,13 +37,18 @@
     return node;
   }
 
-  // Review tasks always show the comments section; other tasks only if they have comments (history).
+  // Review tasks always show the comments and review sections; other tasks only if they have some (history).
   function hasComments(task) {
     return task.status === 'review' || task.commentCount > 0;
   }
 
-  function column(st) {
-    return document.querySelector('.Column[data-status="' + st + '"]');
+  function hasReviews(task) {
+    return task.status === 'review' || task.reviewCount > 0;
+  }
+
+  // Viewers can open a card only to read its comments and reviews.
+  function canOpen(task) {
+    return canEdit || hasComments(task) || task.reviewCount > 0;
   }
 
   function inColumn(st) {
@@ -57,9 +65,8 @@
     box.dataset.id = String(task.id);
 
     // A div with role="button" rather than a <button>: Firefox won't start a drag from a button.
-    // Viewers can open a card only to read its comments.
     const body = el('div', 'Card_Open');
-    if (canEdit || hasComments(task)) {
+    if (canOpen(task)) {
       body.tabIndex = 0;
       body.setAttribute('role', 'button');
       body.setAttribute('aria-label', (canEdit ? 'Edit task: ' : 'Open task: ') + task.name);
@@ -90,14 +97,12 @@
     return box;
   }
 
-  // "Move to..." for each card: up and down within its column, or to the bottom of another column.
+  // "Move to..." for each card: up and down within its column, or to the bottom of a column it can move to.
   function moveMenu(task, index, count) {
     const items = [];
     if (index > 0) items.push(['Move up', task.status, index - 1]);
     if (index < count - 1) items.push(['Move down', task.status, index + 1]);
-    for (const st of STATUSES) {
-      if (st !== task.status) items.push(['Move to ' + LABELS[st], st, null]);
-    }
+    for (const st of task.moves) items.push(['Move to ' + LABELS[st], st, null]);
     const list = el('div', 'CardMenu_List');
     for (const [text, st, position] of items) {
       const item = el('button', 'CardMenu_Item', text);
@@ -116,10 +121,8 @@
   }
 
   function render() {
-    for (const st of STATUSES) {
-      const col = column(st);
-      if (!col) continue;
-      const list = inColumn(st);
+    for (const col of COLUMNS) {
+      const list = inColumn(col.dataset.status);
       const cards = list.map((t, i) => card(t, i, list.length));
       col.querySelector('.Column_Count').textContent = String(cards.length);
       col.querySelector('.Column_Body').replaceChildren(
@@ -148,7 +151,7 @@
     } catch (err) {
       if (err.status === 401) return;
       announce((err.status && err.message) || "Couldn't reach the server. The card wasn't moved.", true);
-      if (err.status === 404) await reload();
+      if (err.status === 404 || err.status === 409) await reload(); // gone, or changed by someone else
     } finally {
       busy = false;
     }
@@ -157,8 +160,10 @@
   }
 
   // Drag and drop. A dashed slot shows where the card will land; dropping sends its column and
-  // its place among the other cards there.
+  // its place among the other cards there. Columns the card can't move to are dimmed, with no slot;
+  // a drop there still goes to the server, so its message says why the card stayed put.
   let dragged = null;
+  let dropTargets = []; // the dragged card's column and the columns it can move to
   const slot = el('div', 'DropSlot');
   slot.setAttribute('aria-hidden', 'true');
 
@@ -171,9 +176,14 @@
     return after === -1 ? others.length : after;
   }
 
+  function clearColumns() {
+    document.querySelectorAll('.Column.is-over, .Column.is-blocked')
+      .forEach((c) => c.classList.remove('is-over', 'is-blocked'));
+  }
+
   function clearDrag() {
     slot.remove();
-    document.querySelectorAll('.Column.is-over').forEach((c) => c.classList.remove('is-over'));
+    clearColumns();
     document.querySelectorAll('.Card.is-dragging').forEach((c) => c.classList.remove('is-dragging'));
     dragged = null;
   }
@@ -184,6 +194,8 @@
     const box = e.target.closest && e.target.closest('.Card[draggable="true"]');
     if (!box || busy) { e.preventDefault(); return; }
     dragged = Number(box.dataset.id);
+    const task = tasks.find((t) => t.id === dragged);
+    dropTargets = [task.status, ...task.moves];
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', box.dataset.id);
     box.querySelector('.CardMenu')?.removeAttribute('open');
@@ -198,8 +210,13 @@
     e.dataTransfer.dropEffect = 'move';
     for (const other of document.querySelectorAll('.Column')) {
       if (other === col) continue;
-      other.classList.remove('is-over');
+      other.classList.remove('is-over', 'is-blocked');
       other.querySelector('.Column_Body > .Placeholder')?.removeAttribute('hidden'); // "No tasks yet."
+    }
+    if (!dropTargets.includes(col.dataset.status)) {
+      col.classList.add('is-blocked');
+      slot.remove();
+      return;
     }
     col.classList.add('is-over');
     const body = col.querySelector('.Column_Body');
@@ -235,7 +252,7 @@
   board.addEventListener('dragleave', (e) => {
     if (dragged !== null && !board.contains(e.relatedTarget)) {
       slot.remove();
-      document.querySelectorAll('.Column.is-over').forEach((c) => c.classList.remove('is-over'));
+      clearColumns();
       document.querySelectorAll('.Column_Body > .Placeholder[hidden]').forEach((p) => p.removeAttribute('hidden'));
     }
   });
@@ -328,6 +345,7 @@
     form.reset();
     clearError();
     setReadOnly(false);
+    hideReviews();
     hideComments();
     dialogTitle.textContent = 'Add a task';
     editFields.hidden = true;
@@ -364,6 +382,17 @@
     assigneeInput.value = task.assigneeId === null ? '' : String(task.assigneeId);
   }
 
+  // The Status list: where the task is now and the columns it can move to. A task in Review moves
+  // on through the Approve / Request changes buttons instead, so its list has just Review.
+  function fillStatuses(task) {
+    statusInput.replaceChildren(...[task.status, ...task.moves].map((st) => {
+      const o = el('option', '', LABELS[st]);
+      o.value = st;
+      return o;
+    }));
+    statusInput.value = task.status;
+  }
+
   async function openTask(taskId) {
     const task = tasks.find((t) => t.id === taskId);
     if (!task || busy) return;
@@ -382,7 +411,7 @@
     dialogTitle.textContent = canEdit ? 'Edit task' : task.name;
     nameInput.value = task.name;
     descriptionInput.value = task.description || '';
-    statusInput.value = task.status;
+    fillStatuses(task);
     fillAssignees(task);
     editFields.hidden = false;
     deleteBtn.hidden = !canEdit;
@@ -391,7 +420,10 @@
     confirmText.textContent = 'Delete "' + task.name + '"? Its files stay in the project.';
     setBusy(false);
     setReadOnly(!canEdit);
+    statusInput.disabled = !canEdit || task.moves.length === 0;
     dialog.showModal();
+    if (hasReviews(task)) loadReviews(task);
+    else hideReviews();
     if (hasComments(task)) loadComments(task);
     else hideComments();
     // In Review the comments are why you came: start in the comment box when you can write there.
@@ -418,7 +450,10 @@
       INVALID_TASK_NAME: nameInput,
       INVALID_DESCRIPTION: descriptionInput,
       INVALID_STATUS: statusInput,
+      INVALID_MOVE: statusInput,
       INVALID_ASSIGNEE: assigneeInput,
+      ASSIGNEE_LOCKED: assigneeInput,
+      NO_ASSIGNEE: assigneeInput,
     }[err.code];
     showError((err.status && err.message) || "Couldn't reach the server. Try again.", field);
   }
@@ -475,6 +510,125 @@
     addTaskBtn.focus();
   });
 
+  // ---------------------------------------------------------------- peer review (Req 13)
+
+  const reviewBox = document.getElementById('Review');
+  const reviewNote = document.getElementById('ReviewNote');
+  const reviewList = document.getElementById('ReviewList');
+  const reviewActions = document.getElementById('ReviewActions');
+  const approveBtn = document.getElementById('ReviewApprove');
+  const changesBtn = document.getElementById('ReviewChanges');
+  const changesForm = document.getElementById('ChangesForm');
+  const changesNote = document.getElementById('ChangesNote');
+  const changesCancel = document.getElementById('ChangesCancel');
+  const changesSend = document.getElementById('ChangesSend');
+  const reviewError = document.getElementById('ReviewError');
+  let reviewTask = null; // the task whose reviews are showing
+
+  // The top line of a review or comment: who (their name, else @username), what they did, when.
+  function itemHead(username, name, createdAt, did) {
+    const head = el('div', 'Comment_Head');
+    head.append(el('span', 'Comment_Author', (username ? name || '@' + username : 'Deleted account') + did));
+    if (username) head.append(el('span', 'Comment_Username', '@' + username));
+    const when = el('time', 'Comment_Time', timeFormat.format(new Date(createdAt)));
+    when.dateTime = createdAt;
+    head.append(when);
+    return head;
+  }
+
+  // Shared with the comments below.
+  const timeFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  function hideReviews() {
+    reviewTask = null;
+    reviewBox.hidden = true;
+  }
+
+  function showReviewError(text) {
+    reviewError.textContent = text;
+    reviewError.hidden = !text;
+  }
+
+  // One decision: who, when, and the note for "requested changes". Text goes in with textContent.
+  function reviewItem(r) {
+    const li = el('li', 'Comment');
+    li.append(itemHead(r.reviewer, r.reviewerName, r.createdAt,
+      r.decision === 'approve' ? ' approved' : ' requested changes'));
+    if (r.note) li.append(el('p', 'Comment_Body', r.note));
+    return li;
+  }
+
+  function showChangesForm(show) {
+    changesForm.hidden = !show;
+    reviewActions.hidden = show;
+    showReviewError('');
+    if (show) changesNote.focus();
+    else changesBtn.focus();
+  }
+
+  async function loadReviews(task) {
+    reviewTask = task;
+    reviewBox.hidden = false;
+    reviewNote.hidden = true;
+    reviewActions.hidden = true;
+    changesForm.hidden = true;
+    changesNote.value = '';
+    showReviewError('');
+    reviewList.replaceChildren(el('li', 'Comments_Empty', 'Loading reviews…'));
+
+    let thread;
+    try {
+      thread = await api('GET', '/api/tasks/' + task.id + '/reviews');
+    } catch (err) {
+      if (err.status === 401 || reviewTask !== task) return;
+      reviewList.replaceChildren(el('li', 'Comments_Empty', (err.status && err.message) || "Couldn't load the reviews."));
+      return;
+    }
+    if (reviewTask !== task) return; // the dialog moved on while this was loading
+    reviewList.replaceChildren(...(thread.reviews.length
+      ? thread.reviews.map(reviewItem)
+      : [el('li', 'Comments_Empty', 'Not reviewed yet.')]));
+    reviewActions.hidden = !thread.canReview;
+    reviewNote.textContent = thread.reviewNote || '';
+    reviewNote.hidden = !thread.reviewNote;
+  }
+
+  // Approve and Send back both move the card: the board redraws from the server's reply.
+  // While one is on its way, nothing else in the dialog can be sent.
+  function setDecisionBusy(value) {
+    setBusy(value);
+    for (const b of [approveBtn, changesBtn, changesSend, changesCancel]) b.disabled = value;
+  }
+
+  async function decide(button, url, body) {
+    if (dialogBusy || !reviewTask) return;
+    const task = reviewTask;
+    const label = button.textContent;
+    showReviewError('');
+    setDecisionBusy(true);
+    button.textContent = 'Sending…';
+    let result;
+    try {
+      result = await api('POST', '/api/tasks/' + task.id + url, body);
+    } catch (err) {
+      if (err.status !== 401) showReviewError((err.status && err.message) || "Couldn't reach the server. Try again.");
+      return;
+    } finally {
+      setDecisionBusy(false);
+      button.textContent = label;
+    }
+    tasks = result.board;
+    dialog.close();
+    render();
+    announce(result.message + ': "' + result.task.name + '"');
+    focusCard(result.task.id, 'open');
+  }
+
+  approveBtn.addEventListener('click', () => decide(approveBtn, '/approve'));
+  changesBtn.addEventListener('click', () => showChangesForm(true));
+  changesCancel.addEventListener('click', () => showChangesForm(false));
+  changesSend.addEventListener('click', () => decide(changesSend, '/request-changes', { note: changesNote.value }));
+
   // ---------------------------------------------------------------- comments on Review tasks (TC-10)
 
   const commentsBox = document.getElementById('Comments');
@@ -489,8 +643,6 @@
   let commentTask = null; // the task whose comments are showing
   let commentBusy = false;
   let boardStale = false; // a comment count changed while the dialog was open
-
-  const timeFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   function hideComments() {
     commentTask = null;
@@ -518,13 +670,7 @@
   function commentItem(c) {
     const li = el('li', 'Comment');
     li.dataset.id = String(c.id);
-    const head = el('div', 'Comment_Head');
-    head.append(el('span', 'Comment_Author', c.author ? c.authorName || '@' + c.author : 'Deleted account'));
-    if (c.author) head.append(el('span', 'Comment_Username', '@' + c.author));
-    const when = el('time', 'Comment_Time', timeFormat.format(new Date(c.createdAt)));
-    when.dateTime = c.createdAt;
-    head.append(when);
-    li.append(head, el('p', 'Comment_Body', c.body));
+    li.append(itemHead(c.author, c.authorName, c.createdAt, ''), el('p', 'Comment_Body', c.body));
 
     if (c.canDelete) {
       const tools = el('div', 'Comment_Tools');
@@ -656,6 +802,7 @@
   // Comment counts on the cards are updated once the dialog closes, so nothing moves behind it.
   dialog.addEventListener('close', () => {
     const task = commentTask;
+    hideReviews();
     hideComments();
     if (!boardStale) return;
     boardStale = false;

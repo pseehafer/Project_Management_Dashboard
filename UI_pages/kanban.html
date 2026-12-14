@@ -97,12 +97,8 @@
                     <div class="Field_Row" id="EditFields" hidden>
                         <div class="Field">
                             <label class="Field_Label" for="TaskStatus">Status</label>
-                            <select id="TaskStatus" name="status">
-                                <option value="todo">To Do</option>
-                                <option value="in_progress">In Progress</option>
-                                <option value="review">Review</option>
-                                <option value="done">Done</option>
-                            </select>
+                            <!-- Filled by js/kanban.js with the task's column and the columns it can move to. -->
+                            <select id="TaskStatus" name="status"></select>
                         </div>
                         <div class="Field">
                             <label class="Field_Label" for="TaskAssignee">Assigned to</label>
@@ -111,6 +107,28 @@
                             </select>
                         </div>
                     </div>
+
+                    <!-- Peer review (Req 13): shown for tasks in Review, and for any task that has been reviewed.
+                         Approve / Request changes appear only for owners and members who aren't the
+                         task's assignee (the server says who: GET /api/tasks/{id}/reviews). -->
+                    <section class="Comments" id="Review" aria-labelledby="ReviewTitle" hidden>
+                        <h3 class="Comments_Title" id="ReviewTitle">Review</h3>
+                        <p class="Comments_Note" id="ReviewNote" hidden></p>
+                        <ol class="CommentList" id="ReviewList"></ol>
+                        <div class="Review_Actions" id="ReviewActions" hidden>
+                            <button type="button" class="kanbanbtn" id="ReviewApprove">Approve</button>
+                            <button type="button" class="kanbanbtn Danger" id="ReviewChanges">Request changes</button>
+                        </div>
+                        <div class="CommentNew" id="ChangesForm" hidden>
+                            <label class="Field_Label" for="ChangesNote">What needs to change?</label>
+                            <textarea id="ChangesNote" maxlength="2000" rows="2"></textarea>
+                            <div class="Review_Actions">
+                                <button type="button" class="kanbanbtn" id="ChangesCancel">Cancel</button>
+                                <button type="button" class="kanbanbtn Danger" id="ChangesSend">Send back to To Do</button>
+                            </div>
+                        </div>
+                        <p class="Dialog_Error" id="ReviewError" role="alert" hidden></p>
+                    </section>
 
                     <!-- Comments (TC-10): shown for tasks in Review, and for any task that has comments.
                          New ones can be added only while the task is in Review, by owners and members. -->
